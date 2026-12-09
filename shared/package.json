@@ -4,11 +4,11 @@
   "scripts": {
     "build": "tsc -p ."
   },
-  "devDependencies": {},
-  "dependencies": {
-    "@colyseus/schema": "^1.0.25"
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3"
   },
   "engines": {
-    "yarn": "\n\n! Use npm !\n\n"
+    "node": "24.x"
   }
 }

@@ -1,5 +1,10 @@
 client/node_modules
+client/dist
 server/node_modules
+server/lib
+shared/node_modules
+shared/lib
+loadtest/node_modules
 server/Dockerfile.dev
 server/Dockerfile.prod
 server/output

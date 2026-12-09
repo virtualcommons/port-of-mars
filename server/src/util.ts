@@ -1,7 +1,6 @@
 import _ from "lodash";
 import * as assert from "assert";
-import { v4 as uuidv4 } from "uuid";
-import { Builder, Loader, Parser, Resolver, fixturesIterator } from "typeorm-fixtures-cli/dist";
+import { randomUUID } from "node:crypto";
 import { ROLES, DashboardMessage, GameType } from "@port-of-mars/shared/types";
 import { GameOpts, GameStateOpts } from "@port-of-mars/server/rooms/pom/game/types";
 import {
@@ -18,6 +17,9 @@ import dataSource from "@port-of-mars/server/datasource";
 const logger = getLogger(__filename);
 
 export async function loadFixtures() {
+  const { Builder, Loader, Parser, Resolver, fixturesIterator } = await import(
+    "typeorm-fixtures-cli/dist"
+  );
   const loader = new Loader();
   loader.load(__dirname + "/../fixtures");
   const resolver = new Resolver();
@@ -173,7 +175,7 @@ export function generateProbablyUniqueUsername() {
    */
   const adj = Math.floor(Math.random() * ADJECTIVES.length);
   const noun = Math.floor(Math.random() * NOUNS.length);
-  const uuid = uuidv4();
+  const uuid = randomUUID();
   return ADJECTIVES[adj] + NOUNS[noun] + uuid.slice(-12);
 }
 

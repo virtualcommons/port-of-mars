@@ -1,18 +1,22 @@
 {
+  "name": "port-of-mars-loadtest",
+  "private": true,
   "scripts": {},
   "dependencies": {
     "@colyseus/loadtest": "^0.13.1",
+    "colyseus.js": "^0.14.12",
     "lodash": "^4.17.21",
-    "ts-node": "8",
-    "tsconfig-paths": "^3.9.0",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
     "tslib": "^2.0.0",
-    "typescript": "^3.9.6"
+    "typescript": "~5.9.3"
   },
   "devDependencies": {
     "@types/blessed": "^0.1.17",
-    "@types/lodash": "^4.14.157"
+    "@types/lodash": "^4.14.157",
+    "@types/node": "^24.0.0"
   },
   "engines": {
-    "yarn": "\n\n! Use npm !\n\n"
+    "node": "24.x"
   }
 }

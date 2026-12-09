@@ -1,4 +1,4 @@
-FROM node:lts-bookworm
+FROM node:24-bookworm
 
 LABEL maintainer="Allen Lee <allen.lee@asu.edu>"
 
@@ -7,13 +7,13 @@ EXPOSE 3000
 WORKDIR /code/client
 
 COPY ./client/package.json ./client/package-lock.json /code/client/
-RUN npm install
-RUN ls /code/client/node_modules
+RUN npm ci
 
 COPY ./shared/package.json ./shared/package-lock.json /code/shared/
-RUN cd /code/shared && npm install
+RUN cd /code/shared && npm ci
 
-COPY . /code/client
+COPY ./client /code/client
+COPY ./shared /code/shared
 
 ENV NODE_ENV=development
 

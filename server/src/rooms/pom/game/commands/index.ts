@@ -48,7 +48,7 @@ import { getAccomplishmentByID } from "@port-of-mars/server/data/Accomplishment"
 import { Command } from "@port-of-mars/server/rooms/pom/game/commands/types";
 import { GameEvent } from "@port-of-mars/server/rooms/pom/game/events/types";
 import { settings } from "@port-of-mars/server/settings";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "node:crypto";
 import { VoteHeroOrPariahRoleData } from "@port-of-mars/shared/game/requests";
 
 const logger = settings.logging.getLogger(__filename);
@@ -231,7 +231,7 @@ export class SendTradeRequestCmd implements Command {
 
   execute(): Array<GameEvent> {
     if (this.player.canSendTradeRequest(this.trade.sender.resourceAmount)) {
-      return [new SentTradeRequest({ ...this.trade, id: uuidv4() })];
+      return [new SentTradeRequest({ ...this.trade, id: randomUUID() })];
     } else {
       return [];
     }

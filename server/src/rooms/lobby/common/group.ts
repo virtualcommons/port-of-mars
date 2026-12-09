@@ -1,6 +1,6 @@
 import { Client } from "colyseus";
 import _ from "lodash";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "node:crypto";
 import { MAX_GROUP_SIZE } from "@port-of-mars/shared/lobby";
 import { LobbyClient } from "@port-of-mars/server/rooms/lobby/common/state";
 
@@ -11,7 +11,7 @@ export class Group {
   forceMoveTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(clients: LobbyClient[], size = MAX_GROUP_SIZE) {
-    this.id = uuidv4();
+    this.id = randomUUID();
     this.size = size;
     this.clients = clients;
   }

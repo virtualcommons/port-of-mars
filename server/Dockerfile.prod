@@ -1,12 +1,12 @@
-FROM node:lts-bookworm AS pom-client-builder-base
+FROM node:24-bookworm AS pom-client-builder-base
 
 WORKDIR /code/client
 
 COPY ./client/package.json ./client/package-lock.json /code/client/
-RUN npm install
+RUN npm ci
 
 COPY ./shared/package.json ./shared/package-lock.json /code/shared/
-RUN cd /code/shared && npm install
+RUN cd /code/shared && npm ci
 
 COPY ./client /code/client
 COPY ./shared /code/shared
@@ -19,15 +19,15 @@ ENV NODE_ENV=${NODE_ARG}
 RUN npm run build
 
 
-FROM node:lts-bookworm AS pom-server-base
+FROM node:24-bookworm AS pom-server-base
 
 WORKDIR /code/server
 
 COPY ./server/package.json ./server/package-lock.json /code/server/
-RUN npm install
+RUN npm ci
 
 COPY ./shared/package.json ./shared/package-lock.json /code/shared/
-RUN cd /code/shared && npm install
+RUN cd /code/shared && npm ci
 
 COPY ./server /code/server
 COPY ./shared /code/shared
@@ -36,7 +36,7 @@ RUN npm run build \
   && cp tsconfig.json package.json lib/server/
 
 
-FROM node:lts-bookworm
+FROM node:24-bookworm
 
 LABEL maintainer="Allen Lee <allen.lee@asu.edu>"
 

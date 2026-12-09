@@ -15,9 +15,7 @@
     "style:fix": "prettier --config ../.prettierrc --write 'src/**/*.{ts,vue}'"
   },
   "dependencies": {
-    "@colyseus/schema": "^1.0.9",
-    "@sentry/browser": "^7.119.2",
-    "@sentry/tracing": "^7.119.2",
+    "@colyseus/schema": "^1.0.46",
     "@sentry/vue": "^7.119.2",
     "@vimeo/player": "^2.16.1",
     "animate.css": "^4.1.1",
@@ -30,7 +28,8 @@
     "lodash": "^4.17.20",
     "moment": "^2.29.1",
     "popper.js": "^1.16.0",
-    "vue": "2.7",
+    "tslib": "^2.9.1",
+    "vue": "2.7.16",
     "vue-carousel-3d": "^1.0.1",
     "vue-class-component": "^7.2.6",
     "vue-gtag": "^1.16.1",
@@ -43,10 +42,9 @@
   },
   "devDependencies": {
     "@rushstack/eslint-patch": "^1.2.0",
-    "@types/blessed": "^0.1.17",
     "@types/howler": "^2.2.4",
     "@types/lodash": "^4.14.167",
-    "@types/node": "^18.7.18",
+    "@types/node": "^24.0.0",
     "@types/vimeo__player": "^2.10.1",
     "@vitejs/plugin-vue2": "^2.3.1",
     "@vue/eslint-config-typescript": "^11.0.2",
@@ -56,18 +54,16 @@
     "eslint-plugin-vue": "9",
     "husky": "^4.3.7",
     "jsdom": "^22.1.0",
-    "path": "^0.12.7",
     "prettier": "^2.8.3",
-    "sass": "~1.64.2",
-    "style-resources-loader": "^1.4.1",
-    "ts-node": "^9.1.1",
-    "typescript": "5.3.3",
-    "vite": "^5.4.8",
-    "vitest": "^0.34.5",
-    "vitest-fetch-mock": "^0.2.2",
-    "vue-template-compiler": "^2.7.14"
+    "sass": "~1.79.6",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.3",
+    "vite": "^7.0.0",
+    "vitest": "^4.0.0",
+    "vitest-fetch-mock": "^0.4.0",
+    "vue-template-compiler": "2.7.16"
   },
   "engines": {
-    "yarn": "\n\n! Use npm !\n\n"
+    "node": "24.x"
   }
 }

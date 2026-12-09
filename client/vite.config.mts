@@ -1,6 +1,6 @@
 import vue from "@vitejs/plugin-vue2";
 import { defineConfig } from "vite";
-import path from "path";
+import path from "node:path";
 import autoprefixer from "autoprefixer";
 
 export default defineConfig({
@@ -10,7 +10,6 @@ export default defineConfig({
     port: 8080,
   },
   envPrefix: "SHARED_",
-  // envDir: path.resolve("../"),
   resolve: {
     alias: {
       "@port-of-mars/shared": path.resolve("../shared/src"),
@@ -24,7 +23,7 @@ export default defineConfig({
     },
     preprocessorOptions: {
       scss: {
-        includePaths: ["node_modules"],
+        loadPaths: [path.resolve("."), path.resolve("node_modules")],
         additionalData: `@import "src/stylesheets/utilities/_mixins.scss";
                          @import "src/stylesheets/utilities/_variables.scss";
                          @import "src/stylesheets/utilities/color-palette.scss";`,
@@ -32,6 +31,8 @@ export default defineConfig({
     },
   },
   define: {
-    "process.env": process.env,
+    "process.env.SHARED_RELEASE_VERSION": JSON.stringify(process.env.SHARED_RELEASE_VERSION ?? ""),
+    "process.env.SHARED_SENTRY_DSN": JSON.stringify(process.env.SHARED_SENTRY_DSN ?? ""),
+    "process.env.SHARED_GA_TAG": JSON.stringify(process.env.SHARED_GA_TAG ?? ""),
   },
 });

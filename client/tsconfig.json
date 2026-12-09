@@ -4,7 +4,10 @@
     "module": "ESNext",
     "strict": true,
     "importHelpers": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
+    // The Vuex 3 and Colyseus 0.14 export maps omit their type declarations.
+    "resolvePackageJsonExports": false,
+    "skipLibCheck": true,
     "experimentalDecorators": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
@@ -17,18 +20,13 @@
       ],
       "@port-of-mars/shared/*": [
         "../shared/src/*"
-      ],
-      // behold the js ecosystem
-      // https://github.com/rollup/rollup/issues/5199
-      "rollup/parseAst": [
-        "./node_modules/rollup/dist/parseAst"
       ]
     },
     "lib": [
-      "es6",
+      "esnext",
       "dom"
     ],
-    "types": ["vitest/globals", "vite/client"],
+    "types": ["node", "vitest/globals", "vite/client"],
   },
   "include": [
     "src/**/*.ts",
