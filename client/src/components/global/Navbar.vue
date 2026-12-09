@@ -1,12 +1,13 @@
 <template>
   <b-navbar tag="header" toggleable="xl" type="dark" variant="dark" class="w-100" fixed="top">
     <b-navbar-brand :to="home">
-      <b-img
+      <img
         class="logo"
-        v-bind="portOfMarsLogoProps"
-        :src="$getAssetUrl(`images/logo-Port-of-Mars-White.svg`)"
+        src="../../assets/images/logo-Port-of-Mars-White.svg"
+        width="200"
+        height="60"
         alt="the planet mars illustrated in white above Port of Mars"
-      ></b-img>
+      />
     </b-navbar-brand>
     <b-navbar-toggle target="nav-collapse"></b-navbar-toggle>
     <b-collapse id="nav-collapse" is-nav>
@@ -115,10 +116,6 @@ import {
 
 @Component({})
 export default class Navbar extends Vue {
-  portOfMarsLogoProps = {
-    height: 60,
-    width: 200,
-  };
   readonly SITE_URL = "https://portofmars.asu.edu";
 
   admin = { name: ADMIN_PAGE };
