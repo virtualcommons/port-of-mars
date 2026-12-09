@@ -1,5 +1,4 @@
-import Vue from "vue";
-import Vuex from "vuex";
+import { createStore } from "vuex";
 import * as _ from "lodash";
 
 import getters from "./getters";
@@ -12,8 +11,7 @@ export interface StoreState {
   timeRemaining: number;
 }
 
-Vue.use(Vuex);
-const store = new Vuex.Store({
+const store = createStore({
   state: _.cloneDeep(initialStoreState),
   mutations,
   getters,

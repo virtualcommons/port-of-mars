@@ -7,15 +7,13 @@
   </b-container>
 </template>
 
-<script lang="ts">
-import { Component, Vue } from "vue-property-decorator";
-import BootstrapVue from "bootstrap-vue";
+<script setup lang="ts">
+import { computed } from "vue";
+import { useRoute } from "vue-router";
 import Navbar from "@port-of-mars/client/components/global/Navbar.vue";
-import Footer from "@port-of-mars/client/components/global/Footer.vue";
 import {
   GAME_PAGE,
   MANUAL_PAGE,
-  FREE_PLAY_LOBBY_PAGE,
   HOME_PAGE,
   ABOUT_PAGE,
   PRIVACY_PAGE,
@@ -23,63 +21,26 @@ import {
   PROLIFIC_MULTIPLAYER_STUDY_PAGE,
   PROLIFIC_INTERACTIVE_STUDY_PAGE,
 } from "@port-of-mars/shared/routes";
-Vue.use(BootstrapVue);
 
-@Component({
-  components: {
-    Navbar,
-    Footer,
-  },
-})
-export default class App extends Vue {
-  game = { name: GAME_PAGE };
-  manual = { name: MANUAL_PAGE };
-  freePlayLobby = { name: FREE_PLAY_LOBBY_PAGE };
-  home = { name: HOME_PAGE };
-  about = { name: ABOUT_PAGE };
-  privacy = { name: PRIVACY_PAGE };
-  soloStudy = { name: PROLIFIC_SOLO_STUDY_PAGE };
-  multiplayerStudy = { name: PROLIFIC_MULTIPLAYER_STUDY_PAGE };
-  interactiveStudy = { name: PROLIFIC_INTERACTIVE_STUDY_PAGE };
+const route = useRoute();
+const fullScreenPages = new Set([
+  GAME_PAGE,
+  PROLIFIC_SOLO_STUDY_PAGE,
+  PROLIFIC_MULTIPLAYER_STUDY_PAGE,
+  PROLIFIC_INTERACTIVE_STUDY_PAGE,
+]);
+const scrollablePages = new Set([HOME_PAGE, ABOUT_PAGE, MANUAL_PAGE, PRIVACY_PAGE]);
 
-  get topLevelPath() {
-    return this.$route.path.split("/")[1];
-  }
-
-  get showNav() {
-    switch (this.$route.name) {
-      case this.game.name:
-      case this.multiplayerStudy.name:
-      case this.interactiveStudy.name:
-      case this.soloStudy.name:
-        return false;
-      default:
-        return true;
-    }
-  }
-
-  get isScrollable() {
-    switch (this.$route.name) {
-      case this.manual.name:
-      case this.privacy.name:
-      case this.about.name:
-      case this.home.name:
-        return true;
-      default:
-        return false;
-    }
-  }
-
-  get bodyClass() {
-    return [
-      { "h-100": !this.isScrollable },
-      { "d-flex": !this.isScrollable },
-      { "flex-grow-1": !this.isScrollable },
-      { "h-auto": this.isScrollable },
-      { "body-content": this.showNav },
-    ];
-  }
-}
+const topLevelPath = computed(() => route.path.split("/")[1]);
+const showNav = computed(() => !fullScreenPages.has(String(route.name)));
+const isScrollable = computed(() => scrollablePages.has(String(route.name)));
+const bodyClass = computed(() => ({
+  "h-100": !isScrollable.value,
+  "d-flex": !isScrollable.value,
+  "flex-grow-1": !isScrollable.value,
+  "h-auto": isScrollable.value,
+  "body-content": showNav.value,
+}));
 </script>
 
 <style lang="scss">

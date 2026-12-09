@@ -5,7 +5,7 @@
     "strict": true,
     "importHelpers": true,
     "moduleResolution": "bundler",
-    // The Vuex 3 and Colyseus 0.14 export maps omit their type declarations.
+    // The Colyseus 0.14 export map omits its type declarations.
     "resolvePackageJsonExports": false,
     "skipLibCheck": true,
     "experimentalDecorators": true,

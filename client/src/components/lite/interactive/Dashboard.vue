@@ -101,7 +101,7 @@
                     :selfPlayer="state.player"
                   />
                   <EventCard
-                    v-if="!state.isRoundReportInProgress && state.activeCardId >= 0"
+                    v-else-if="state.activeCardId >= 0"
                     :key="`card-${activeCard.deckCardId}`"
                     class="w-100"
                     :event="activeCard"

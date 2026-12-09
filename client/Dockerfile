@@ -6,7 +6,7 @@ EXPOSE 3000
 
 WORKDIR /code/client
 
-COPY ./client/package.json ./client/package-lock.json /code/client/
+COPY ./client/package.json ./client/package-lock.json ./client/.npmrc /code/client/
 RUN npm ci
 
 COPY ./shared/package.json ./shared/package-lock.json /code/shared/
