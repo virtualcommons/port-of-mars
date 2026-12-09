@@ -1,75 +1,73 @@
 <template>
-  <div>
-    <b-list-group class="p-1">
-      <template v-for="(launchTimes, date) in groupedLaunchTimes">
-        <b-list-group-item class="text-center bg-primary border-0 my-1" :key="date">
-          <b>{{ date }}</b>
-        </b-list-group-item>
-        <b-list-group-item
-          class="p-0 bg-dark border-0 my-1 d-flex flex-column"
-          v-for="launchTime in launchTimes"
-          :key="launchTime.date.getTime()"
-        >
-          <div class="p-3 text-center d-flex justify-content-between align-items-center">
-            <div class="launch-date">
-              <b>{{ formatTime(launchTime.date) }}</b>
-            </div>
-            <div class="d-flex align-items-between">
-              <div v-if="!invite?.hasParticipated" class="d-flex align-items-center mr-3">
-                <label class="mb-0 mr-2" :for="`signup-toggle-${launchTime.tournamentRoundDateId}`">
-                  <small v-if="launchTime.isSignedUp" class="text-success">Signed up</small>
-                  <small v-else>Sign Up<sup>*</sup></small>
-                </label>
-                <Toggle
-                  :id="`signup-toggle-${launchTime.tournamentRoundDateId}`"
-                  v-model="launchTime.isSignedUp"
-                  @click="toggleSignup(launchTime)"
-                />
-              </div>
-              <b-button-group>
-                <a
-                  id="add-to-gcal"
-                  class="btn btn-dark py-0"
-                  :href="launchTime.googleInviteURL"
-                  title="add to Google Calendar"
-                  target="_blank"
-                >
-                  <b-icon-google scale=".8"></b-icon-google>
-                </a>
-                <b-popover target="add-to-gcal" placement="bottom" triggers="hover focus">
-                  <template #title></template>
-                  add to Google Calendar
-                </b-popover>
-                <a
-                  id="download-ics"
-                  class="btn btn-dark py-0"
-                  :href="launchTime.icsInviteURL"
-                  title="download ics calendar file"
-                  target="_blank"
-                >
-                  <b-icon-calendar-plus-fill scale=".8"></b-icon-calendar-plus-fill>
-                </a>
-                <b-popover target="download-ics" placement="bottom" triggers="hover focus">
-                  <template #title></template>
-                  download as .ics
-                </b-popover>
-              </b-button-group>
-            </div>
+  <div class="p-1">
+    <b-list-group v-for="(launchTimes, date) in groupedLaunchTimes" :key="date">
+      <b-list-group-item class="text-center bg-primary border-0 my-1">
+        <b>{{ date }}</b>
+      </b-list-group-item>
+      <b-list-group-item
+        class="p-0 bg-dark border-0 my-1 d-flex flex-column"
+        v-for="launchTime in launchTimes"
+        :key="launchTime.date.getTime()"
+      >
+        <div class="p-3 text-center d-flex justify-content-between align-items-center">
+          <div class="launch-date">
+            <b>{{ formatTime(launchTime.date) }}</b>
           </div>
-          <div>
-            <b-progress
-              id="interest-bar"
-              :value="launchTime.signupCount + 0.5"
-              :max="signupsPopularityThreshold"
-              class="bg-dark"
-              height="0.5rem"
-              :variant="getInterestBarVariant(launchTime.signupCount)"
-              title="interest level"
-              style="opacity: 0.5"
-            ></b-progress>
+          <div class="d-flex align-items-between">
+            <div v-if="!invite?.hasParticipated" class="d-flex align-items-center mr-3">
+              <label class="mb-0 mr-2" :for="`signup-toggle-${launchTime.tournamentRoundDateId}`">
+                <small v-if="launchTime.isSignedUp" class="text-success">Signed up</small>
+                <small v-else>Sign Up<sup>*</sup></small>
+              </label>
+              <Toggle
+                :id="`signup-toggle-${launchTime.tournamentRoundDateId}`"
+                v-model="launchTime.isSignedUp"
+                @click="toggleSignup(launchTime)"
+              />
+            </div>
+            <b-button-group>
+              <a
+                id="add-to-gcal"
+                class="btn btn-dark py-0"
+                :href="launchTime.googleInviteURL"
+                title="add to Google Calendar"
+                target="_blank"
+              >
+                <b-icon-google scale=".8"></b-icon-google>
+              </a>
+              <b-popover target="add-to-gcal" placement="bottom" triggers="hover focus">
+                <template #title></template>
+                add to Google Calendar
+              </b-popover>
+              <a
+                id="download-ics"
+                class="btn btn-dark py-0"
+                :href="launchTime.icsInviteURL"
+                title="download ics calendar file"
+                target="_blank"
+              >
+                <b-icon-calendar-plus-fill scale=".8"></b-icon-calendar-plus-fill>
+              </a>
+              <b-popover target="download-ics" placement="bottom" triggers="hover focus">
+                <template #title></template>
+                download as .ics
+              </b-popover>
+            </b-button-group>
           </div>
-        </b-list-group-item>
-      </template>
+        </div>
+        <div>
+          <b-progress
+            id="interest-bar"
+            :value="launchTime.signupCount + 0.5"
+            :max="signupsPopularityThreshold"
+            class="bg-dark"
+            height="0.5rem"
+            :variant="getInterestBarVariant(launchTime.signupCount)"
+            title="interest level"
+            style="opacity: 0.5"
+          ></b-progress>
+        </div>
+      </b-list-group-item>
     </b-list-group>
   </div>
 </template>

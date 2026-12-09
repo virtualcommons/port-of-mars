@@ -14,34 +14,24 @@
   </div>
 </template>
 
-<script lang="ts">
-import { Vue, Component, Prop } from "vue-property-decorator";
+<script setup lang="ts">
+import { computed } from "vue";
 
-@Component
-export default class VFDNumberDisplay extends Vue {
-  @Prop({ default: 0 }) value!: number | string;
-  @Prop() digits?: number;
-  @Prop({ default: false }) padZeros!: boolean;
-  @Prop({ default: 3 }) size!: 1 | 2 | 3; // in rem
-  @Prop({ default: "green" }) variant!: "green" | "blue" | "red" | "yellow";
+const props = withDefaults(
+  defineProps<{
+    value?: number | string;
+    digits?: number;
+    padZeros?: boolean;
+    size?: number | string;
+    variant?: "green" | "blue" | "red" | "yellow";
+  }>(),
+  { value: 0, padZeros: false, size: 3, variant: "green" }
+);
 
-  get underlay(): string {
-    if (this.digits) {
-      return "8".repeat(this.digits);
-    } else {
-      return "8".repeat(this.numberDisplay.length);
-    }
-  }
-
-  get numberDisplay(): string {
-    // ! is a space in the font
-    return this.value.toString().padStart(this.digits || 0, this.padZeros ? "0" : "!");
-  }
-
-  get textStyle(): string {
-    return `font-size: ${this.size}rem;`;
-  }
-}
+// The display font renders "!" as a blank.
+const numberDisplay = computed(() =>
+  props.value.toString().padStart(props.digits ?? 0, props.padZeros ? "0" : "!")
+);
+const underlay = computed(() => "8".repeat(props.digits || numberDisplay.value.length));
+const textStyle = computed(() => `font-size: ${props.size}rem;`);
 </script>
-
-<style lang="scss" scoped></style>
