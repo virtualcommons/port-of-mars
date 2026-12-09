@@ -39,7 +39,10 @@ import Messages from "@port-of-mars/client/components/global/Messages.vue";
 })
 export default class FreePlayLobby extends Vue {
   @Inject() readonly $client!: Client;
-  @Provide() api: FreePlayLobbyRequestAPI = new FreePlayLobbyRequestAPI(this.$ajax);
+  @Provide()
+  get api() {
+    return new FreePlayLobbyRequestAPI(this.$ajax);
+  }
   accountApi!: AccountAPI;
 
   game = { name: GAME_PAGE };

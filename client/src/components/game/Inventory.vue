@@ -55,7 +55,9 @@ export default class Inventory extends Vue {
   @Prop({ default: RESEARCHER }) role!: Role;
   @Prop({ default: false }) displaySystemHealth!: boolean;
   @Prop({ default: false }) hideCosts!: boolean;
-  costsVisible: boolean = this.$tstore.state.userInterface.toggleResourceCost;
+  get costsVisible() {
+    return this.$tstore.state.userInterface.toggleResourceCost;
+  }
 
   get playerData() {
     return this.isSelf ? this.$tstore.getters.player : this.$tstore.state.players[this.role];
@@ -100,7 +102,6 @@ export default class Inventory extends Vue {
 
   toggleCosts() {
     this.$tstore.commit("SET_RESOURCE_COSTS_VISIBLE", !this.costsVisible);
-    this.costsVisible = this.$tstore.state.userInterface.toggleResourceCost;
   }
 
   backgroundColor(resource: Investment) {

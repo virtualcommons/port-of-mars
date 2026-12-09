@@ -70,7 +70,13 @@ export default class Trades extends Vue {
   @Inject()
   readonly api!: GameRequestAPI;
 
-  checked: boolean = this.$tstore.getters.toggleYourTrades;
+  get checked() {
+    return this.$tstore.getters.toggleYourTrades;
+  }
+
+  set checked(checked: boolean) {
+    this.$tstore.commit("SET_TOGGLE_YOUR_TRADES", checked);
+  }
 
   get phase() {
     return this.$tstore.state.phase;
@@ -131,10 +137,6 @@ export default class Trades extends Vue {
     if (this.phase === Phase.trade) {
       this.api.setHUDLeftView(2);
     }
-  }
-
-  updated() {
-    this.$tstore.commit("SET_TOGGLE_YOUR_TRADES", this.checked);
   }
 
   /**

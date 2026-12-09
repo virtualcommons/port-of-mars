@@ -117,10 +117,11 @@
 </template>
 
 <script lang="ts">
-import { Vue } from "vue-property-decorator";
+import { Component, Vue } from "vue-property-decorator";
 import _ from "lodash";
 import { RESOURCES, TradeAmountData } from "@port-of-mars/shared/types";
 
+@Component
 export default class NewRound extends Vue {
   systemHealthBadgeVariant(systemHealth: number) {
     if (systemHealth >= 65) {

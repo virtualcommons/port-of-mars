@@ -56,16 +56,18 @@ import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 export default class Purchase extends Vue {
   @Inject() readonly api!: GameRequestAPI;
 
-  // sort accomplishments by purchasable in ascending order
-  // static and is set when component is created; does not update with changes
-  private sortedAccomplishments = this.$store.getters.player.accomplishments.purchasable
-    .slice()
-    .sort((a: AccomplishmentData, b: AccomplishmentData) => {
-      return (
-        Number(canPurchaseAccomplishment(b, this.$store.getters.player.inventory)) -
-        Number(canPurchaseAccomplishment(a, this.$store.getters.player.inventory))
+  private sortedAccomplishments: AccomplishmentData[] = [];
+
+  created() {
+    const { accomplishments, inventory } = this.$tstore.getters.player;
+    this.sortedAccomplishments = accomplishments.purchasable
+      .slice()
+      .sort(
+        (a, b) =>
+          Number(canPurchaseAccomplishment(b, inventory)) -
+          Number(canPurchaseAccomplishment(a, inventory))
       );
-    });
+  }
 
   /**
    * Get card type: default (0), purchase (1), discard (2)
