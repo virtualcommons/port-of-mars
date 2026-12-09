@@ -127,6 +127,7 @@ keys
 docker
 
 # backup files
+backups/
 *~
 build-id.json
 .Rproj.user

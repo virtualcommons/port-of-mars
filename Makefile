@@ -57,6 +57,24 @@ secrets: keys $(GENERATED_SECRETS)
 		touch keys/$$secret_path; \
 	done
 
+.PHONY: backup
+backup:
+	@set -eu; \
+	umask 077; \
+	mkdir -p backups; \
+	staging_dir=$$(mktemp -d "backups/.$$(date +%Y-%m-%d_%H%M%S).XXXXXX"); \
+	trap 'rm -rf -- "$$staging_dir"' EXIT; \
+	trap 'exit 1' HUP INT TERM; \
+	backup_dir="backups/$${staging_dir#backups/.}"; \
+	docker compose exec -T db pg_dump -U "$$DB_USER" --dbname="$$DB_NAME" > "$$staging_dir/$$DB_NAME.sql"; \
+	cp .env config.mk "$$staging_dir/"; \
+	cp -r keys "$$staging_dir/keys"; \
+	if [ -d "$$DATA_DUMP_PATH" ]; then \
+		cp -r "$$DATA_DUMP_PATH" "$$staging_dir/dump"; \
+	fi; \
+	mv -T -- "$$staging_dir" "$$backup_dir"; \
+	echo "Backup saved to $$backup_dir"
+
 .env: $(ENV_TEMPLATE)
 	if [ ! -f .env ];  then \
 		cp $(ENV_TEMPLATE) .env; \

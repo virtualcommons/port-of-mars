@@ -5,3 +5,4 @@ server/Dockerfile.prod
 server/output
 docker
 keys
+backups/
