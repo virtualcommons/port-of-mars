@@ -1,6 +1,7 @@
 DB_DATA_PATH=docker/data
 DATA_DUMP_PATH=docker/dump
-LOG_DATA_PATH=docker/logs
+APP_UID ?= $(shell id -u)
+APP_GID ?= $(shell id -g)
 
 DB_PASSWORD_PATH=keys/pom_db_password
 PGPASS_PATH=keys/.pgpass
@@ -19,9 +20,6 @@ include .env
 
 .EXPORT_ALL_VARIABLES:
 
-$(LOG_DATA_PATH):
-	mkdir -p $(LOG_DATA_PATH)
-
 $(DB_DATA_PATH):
 	mkdir -p "$(DB_DATA_PATH)"
 
@@ -35,6 +33,7 @@ $(DYNAMIC_SETTINGS_PATH): $(DYNAMIC_SETTINGS_TEMPLATE) | keys
 	cp $(DYNAMIC_SETTINGS_TEMPLATE) $(DYNAMIC_SETTINGS_PATH)
 
 $(DB_PASSWORD_PATH): | keys
+	umask 077; \
 	DB_PASSWORD=$$(openssl rand -base64 48); \
 	TODAY=$$(date +%Y-%m-%d-%H:%M:%S); \
 	if [ -f $(DB_PASSWORD_PATH) ]; \
@@ -44,15 +43,18 @@ $(DB_PASSWORD_PATH): | keys
 	echo "$${DB_PASSWORD}" > $(DB_PASSWORD_PATH)
 
 $(PGPASS_PATH): $(DB_PASSWORD_PATH) | keys
+	umask 077; \
 	echo "${DB_HOST}:5432:*:${DB_USER}:$$(cat $(DB_PASSWORD_PATH))" > $(PGPASS_PATH)
 	chmod 0600 $(PGPASS_PATH)
 
 $(SECRET_KEY_PATH): | keys
+	umask 077; \
 	SECRET_KEY=$$(openssl rand -base64 48); \
 	echo $${SECRET_KEY} > $(SECRET_KEY_PATH)
 
 .PHONY: secrets
 secrets: keys $(GENERATED_SECRETS)
+	umask 077; \
 	for secret_path in $(EXT_SECRETS); do \
 		touch keys/$$secret_path; \
 	done
@@ -84,9 +86,13 @@ backup:
 release-version: .env
 	$(ENVREPLACE) SHARED_RELEASE_VERSION $$(git describe --tags --abbrev=1) .env
 
-docker-compose.yml: base.yml $(DEPLOY_ENVIRONMENT).yml config.mk $(DB_DATA_PATH) $(DATA_DUMP_PATH) $(LOG_DATA_PATH) $(DYNAMIC_SETTINGS_PATH) secrets $(PGPASS_PATH) release-version
+docker-compose.yml: base.yml $(DEPLOY_ENVIRONMENT).yml config.mk $(DB_DATA_PATH) $(DATA_DUMP_PATH) $(DYNAMIC_SETTINGS_PATH) secrets $(PGPASS_PATH) release-version
 	case "$(DEPLOY_ENVIRONMENT)" in \
-	  dev|staging|prod) docker compose -f base.yml -f "$(DEPLOY_ENVIRONMENT).yml" config > docker-compose.yml;; \
+	  dev|staging|prod) \
+	    staging=$$(mktemp "$@.XXXXXX") || exit 1; \
+	    trap 'rm -f "$$staging"' EXIT; \
+	    docker compose -f base.yml -f "$(DEPLOY_ENVIRONMENT).yml" config --no-env-resolution > "$$staging" \
+	      && mv "$$staging" "$@";; \
 	  *) echo "invalid environment. must be either dev, staging or prod" 1>&2; exit 1;; \
 	esac
 
@@ -97,7 +103,7 @@ build: docker-compose.yml
 
 .PHONY: deploy
 deploy: build
-	docker compose up -d 
+	docker compose up -d --wait --wait-timeout 120
 
 .PHONY: buildprod
 buildprod: docker-compose.yml
@@ -123,8 +129,7 @@ test-server: test-setup
 
 .PHONY: docker-clean
 docker-clean:
-	docker volume prune -a -f
-	docker compose down
+	docker compose down --remove-orphans
 	docker compose build --pull --no-cache
 
 .PHONY: clean

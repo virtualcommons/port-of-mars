@@ -4,9 +4,12 @@ services:
       - ./docker/redis:/data
   server:
     build:
-      dockerfile: server/Dockerfile.prod
+      target: server-runtime
       args:
         NODE_ARG: production
+        SHARED_RELEASE_VERSION: ${SHARED_RELEASE_VERSION:-}
+        SHARED_SENTRY_DSN: ${SHARED_SENTRY_DSN:-}
+        SHARED_GA_TAG: ${SHARED_GA_TAG:-}
     image: port-of-mars/server:prod
     ports:
       - '2567:2567'

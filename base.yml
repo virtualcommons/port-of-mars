@@ -1,9 +1,18 @@
+x-logging: &logging
+  driver: local
+
 services:
   server:
     build:
       context: .
-    restart: always
-    image: port-of-mars/server:dev
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     secrets:
       - pom_db_password
       - mail_api_key
@@ -12,31 +21,38 @@ services:
       - facebook_client_secret
     env_file:
       - .env
+    environment:
+      PGPASSFILE: /run/secrets/pgpass
     depends_on:
       redis:
-        condition: service_started
+        condition: service_healthy
       db:
         condition: service_healthy
     volumes:
       - ./docker/dump:/dump
-      - ./docker/logs:/var/log/port-of-mars
-      - ./keys/.pgpass:/root/.pgpass
-      - ./keys/settings.json:/run/secrets/settings.json
-      - ./scripts:/scripts
-      - ./.prettierrc:/code/.prettierrc
+      - ./keys/.pgpass:/run/secrets/pgpass:ro
+      - ./keys/settings.json:/run/secrets/settings.json:ro
+      - ./scripts:/scripts:ro
   redis:
     image: redis:7
-    restart: always
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 5
   db:
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U marsmadness -d port_of_mars"]
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 10s
       timeout: 5s
       retries: 5
     image: postgres:15-bookworm
     secrets:
       - pom_db_password
-    restart: always
+    restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
