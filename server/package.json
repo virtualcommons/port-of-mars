@@ -76,7 +76,7 @@
     "@types/luxon": "^3.0.2",
     "async-mutex": "^0.4.0",
     "bcryptjs": "^3.0.3",
-    "colyseus": "^0.14.24",
+    "colyseus": "^0.15.0",
     "commander": "^9.0.0",
     "connect-redis": "^6.0.0",
     "cookie-parser": "^1.4.7",
@@ -104,7 +104,7 @@
     "pino-pretty": "^10.3.0",
     "redis": "^3.1.1",
     "reflect-metadata": "^0.2.2",
-    "typeorm": "^0.3.20",
+    "typeorm": "^1.0.0",
     "validator": "^13.5.2"
   },
   "engines": {
