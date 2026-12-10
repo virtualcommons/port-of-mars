@@ -34,7 +34,9 @@
           body-bg-variant="dark"
           size="xl"
         >
-          <TradeRequestModal></TradeRequestModal>
+          <template #default="{ hide }">
+            <TradeRequestModal @submitted="hide()" />
+          </template>
         </b-modal>
       </b-col>
     </b-row>

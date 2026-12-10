@@ -4,40 +4,41 @@
       <!-- select trade partner -->
       <b-form-group class="w-100 p-2 tour-send-trade">
         <h4>Trade with:</h4>
-        <b-form-radio
+        <div
           v-for="player in otherPlayers"
           :key="player"
-          :value="player"
-          v-model="selected"
-          @change="setTradeRecipient(selected)"
-          inline
-          class="mx-2"
-          button
-          button-variant="transparent"
+          class="btn-group-toggle d-inline-block mx-2 trade-partner"
           :style="{ border: borderStyle(player) }"
         >
-          <b-img
-            v-bind="mainProps"
-            :src="$getAssetUrl(`characters/${player}.png`)"
-            :alt="player"
-            :style="{ backgroundColor: frameStyle(player) }"
-          >
-          </b-img>
-          <p class="text-capitalize font-weight-bold mb-0 mt-2" style="color: var(--light-shade)">
-            {{ player }}
-          </p>
-        </b-form-radio>
+          <label class="btn btn-transparent">
+            <input
+              type="radio"
+              name="trade-partner"
+              :value="player"
+              :checked="selectedTradePartner === player"
+              @change="setTradeRecipient(player)"
+            />
+            <b-img
+              v-bind="mainProps"
+              :src="$getAssetUrl(`characters/${player}.png`)"
+              alt=""
+              :style="{ backgroundColor: frameStyle(player) }"
+            />
+            <span class="d-block text-capitalize font-weight-bold mt-2 text-light">{{
+              player
+            }}</span>
+          </label>
+        </div>
       </b-form-group>
       <div class="w-75 my-3 light-shade-05-border"></div>
       <!-- request -->
       <b-form-group>
         <h4>Ask For:</h4>
         <TradeOptions
-          :resourceReader="handleReceiveResources"
-          :resources="senderResources"
-          :mode="'incoming'"
-          :text="'Your Request'"
-        ></TradeOptions>
+          :resources="requestedResources"
+          mode="incoming"
+          @update="handleReceiveResources"
+        />
       </b-form-group>
 
       <div class="w-75 my-3 light-shade-05-border"></div>
@@ -45,12 +46,7 @@
       <!-- offer -->
       <b-form-group>
         <h4>Your Offer:</h4>
-        <TradeOptions
-          :resourceReader="handleSendResources"
-          :resources="recipientResources"
-          :mode="'outgoing'"
-          :text="'Your Offer'"
-        ></TradeOptions>
+        <TradeOptions :resources="offeredResources" mode="outgoing" @update="handleSendResources" />
       </b-form-group>
 
       <!-- send trade request -->
@@ -76,7 +72,6 @@ import { AbstractGameAPI } from "@port-of-mars/client/api/pom/game/types";
 })
 export default class TradeRequest extends Vue {
   @Inject() readonly api!: AbstractGameAPI;
-  selected = null;
   mainProps = {
     center: true,
     fluid: true,
@@ -97,11 +92,11 @@ export default class TradeRequest extends Vue {
     return this.$tstore.state.ui.tradeData.recipient.role;
   }
 
-  get recipientResources() {
+  get offeredResources() {
     return this.$tstore.state.ui.tradeData.recipient.resourceAmount;
   }
 
-  get senderResources() {
+  get requestedResources() {
     return this.$tstore.state.ui.tradeData.sender.resourceAmount;
   }
 
@@ -113,8 +108,8 @@ export default class TradeRequest extends Vue {
     const inventory = this.$tstore.getters.player.inventory;
     return (
       this.selectedTradePartner != "" &&
-      canPlayerMakeTrade(this.recipientResources, inventory) &&
-      !isZeroTrade(this.recipientResources, this.senderResources)
+      canPlayerMakeTrade(this.offeredResources, inventory) &&
+      !isZeroTrade(this.offeredResources, this.requestedResources)
     );
   }
 
@@ -130,16 +125,15 @@ export default class TradeRequest extends Vue {
     this.api.setTradePartnerName(name);
   }
 
-  // FIXME: trade is only validated on click. needs to validate before hand so button is disabled properly
   createTrade() {
     if (this.validateTrade) {
       const senderPackage: TradeAmountData = {
         role: this.$tstore.state.role,
-        resourceAmount: makeTradeSafe(this.recipientResources),
+        resourceAmount: makeTradeSafe({ ...this.offeredResources }),
       };
       const recipientPackage: TradeAmountData = {
         role: this.selectedTradePartner as Role,
-        resourceAmount: makeTradeSafe(this.senderResources),
+        resourceAmount: makeTradeSafe({ ...this.requestedResources }),
       };
       const tradeDataPackage: SendTradeRequestData["trade"] = {
         sender: senderPackage,
@@ -147,8 +141,8 @@ export default class TradeRequest extends Vue {
         status: "Active",
       };
       this.api.sendTradeRequest(tradeDataPackage);
-      // FIXME: magic string declared in Trades.vue
-      this.$bvModal.hide("trade-request-modal");
+      this.api.resetTradeModal();
+      this.$emit("submitted");
     }
   }
 
@@ -165,3 +159,9 @@ export default class TradeRequest extends Vue {
   }
 }
 </script>
+
+<style scoped>
+.trade-partner:focus-within {
+  outline: 2px solid var(--light-accent);
+}
+</style>

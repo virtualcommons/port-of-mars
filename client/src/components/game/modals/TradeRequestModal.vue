@@ -2,7 +2,7 @@
   <b-container fluid no-gutters class="h-100">
     <b-row no-gutters class="w-100" align="center">
       <b-col cols="8">
-        <TradeRequest></TradeRequest>
+        <TradeRequest @submitted="$emit('submitted')" />
       </b-col>
       <b-col cols="4">
         <b-button-group class="w-100 mb-2">
