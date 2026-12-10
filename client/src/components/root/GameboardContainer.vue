@@ -42,7 +42,7 @@
     </b-row>
 
     <!-- HUD, Phase Switcher, Mars Log, Chat -->
-    <b-row class="flex-grow-1 w-100 my-2 mx-auto p-0">
+    <b-row class="gameboard-content w-100 my-2 mx-auto p-0">
       <b-col cols="9" class="d-flex flex-column w-100">
         <!-- HUD -->
         <b-row class="w-100 p-2 mx-0" style="border: 0.2rem solid rgba(241, 224, 197, 0.25)">
@@ -50,7 +50,7 @@
         </b-row>
         <!-- Phase Switcher -->
         <b-row
-          class="w-100 flex-grow-1 p-2 mt-2 mx-0"
+          class="gameboard-phase w-100 p-2 mt-2 mx-0"
           style="border: 0.2rem solid rgba(241, 224, 197, 0.25)"
         >
           <PhaseSwitcher></PhaseSwitcher>
@@ -95,6 +95,18 @@ export default class GameboardContainer extends Vue {
   }
 }
 </script>
+
+<style scoped>
+.gameboard-content {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.gameboard-phase {
+  flex: 1 1 0;
+  min-height: 12rem;
+}
+</style>
 
 <style lang="scss">
 .border {

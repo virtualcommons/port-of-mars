@@ -55,6 +55,10 @@ const bodyClass = computed(() => ({
 /* IMPORT SCSS */
 @import "./stylesheets/main.scss";
 
+#app {
+  height: 100%;
+}
+
 .body-content {
   padding-top: 85px !important;
 }

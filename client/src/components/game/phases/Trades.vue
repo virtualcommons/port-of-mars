@@ -1,7 +1,7 @@
 <template>
-  <b-row class="h-100 w-100 flex-column m-0 p-0 tour-active-trades-list">
+  <b-row class="h-100 w-100 flex-column flex-nowrap m-0 p-0 tour-active-trades-list">
     <!-- header -->
-    <b-row class="h-auto w-100 p-0 m-0 justify-content-between">
+    <b-row class="h-auto w-100 flex-shrink-0 p-0 m-0 justify-content-between">
       <b-col
         cols="9"
         class="h-100 w-100 p-3 m-0 d-flex flex-row justify-content-between align-items-center header"
@@ -26,6 +26,7 @@
           id="trade-request-modal"
           title="Trade Request"
           centered
+          scrollable
           no-stacking
           hide-footer
           header-bg-variant="primary"
@@ -38,18 +39,14 @@
       </b-col>
     </b-row>
     <!-- trade list -->
-    <b-row class="flex-grow-1 flex-column w-100 mx-auto my-3 p-2 backdrop">
-      <b-col>
-        <div class="h-100 scrollable p-2" style="width: 95%">
-          <ActiveTrade
-            :key="trade.id"
-            :participant="associatedWithTrade(trade)"
-            v-bind="trade"
-            v-for="trade in trades"
-          ></ActiveTrade>
-        </div>
-      </b-col>
-    </b-row>
+    <div class="phase-scroll-pane w-100 my-3 p-3 backdrop">
+      <ActiveTrade
+        v-for="trade in trades"
+        :key="trade.id"
+        v-bind="trade"
+        :participant="associatedWithTrade(trade)"
+      />
+    </div>
   </b-row>
 </template>
 

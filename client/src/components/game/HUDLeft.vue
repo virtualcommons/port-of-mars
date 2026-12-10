@@ -29,7 +29,7 @@
       class="h-100 w-100 p-0 m-0"
       style="background-color: rgba(241, 224, 197, 0.05); overflow-y: auto; overflow-x: hidden"
     >
-      <div class="w-100 position-absolute" style="overflow-y: auto; overflow-x: hidden">
+      <div class="h-100 w-100 position-absolute" style="overflow-y: auto; overflow-x: hidden">
         <Inventory :isSelf="true" :hideCosts="false" />
       </div>
     </b-col>

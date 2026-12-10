@@ -1,5 +1,5 @@
 <template>
-  <b-row class="flex-column h-100 w-100 m-0 p-2 justify-content-center">
+  <b-row class="flex-column w-100 m-0 p-2">
     <!--    <b-row class="h-auto w-100 m-0 p-0 justify-content-center">-->
     <b-button v-if="!hideCosts" block squared variant="outline-secondary" @click="toggleCosts">
       Show Costs

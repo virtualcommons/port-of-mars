@@ -45,6 +45,12 @@ export default class Phases extends Vue {
 </script>
 
 <style lang="scss" scoped>
+:deep(.phase-scroll-pane) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
 .component-fade-enter-active {
   animation: fade-in 0.5s;
 }
