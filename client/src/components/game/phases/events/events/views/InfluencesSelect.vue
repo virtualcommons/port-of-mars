@@ -50,9 +50,9 @@
           v-for="investment in investments"
           :key="investment.name"
           v-bind="investment"
-          @update="setInvestmentAmount"
           :breakdownOfTrust="true"
-          :remainingTimeBlocks="totalAvailableTimeBlocks"
+          :remainingTimeBlocks="remainingTimeBlocks"
+          @update="setInvestmentAmount"
         >
         </InvestmentCard>
       </b-row>
@@ -80,7 +80,6 @@ import {
 import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 import InvestmentCard from "@port-of-mars/client/components/game/phases/investment/InvestmentCard.vue";
 import * as _ from "lodash";
-import TimeBlockMeter from "@port-of-mars/client/components/game/phases/investment/TimeBlockMeter.vue";
 
 /**
  * This component handles the Breakdown of Trust event that
@@ -94,7 +93,6 @@ import TimeBlockMeter from "@port-of-mars/client/components/game/phases/investme
  */
 @Component({
   components: {
-    TimeBlockMeter,
     InvestmentCard,
   },
 })
@@ -164,7 +162,7 @@ export default class InfluencesSelect extends Vue {
     return this.totalAvailableTimeBlocks - _.sum(Object.values(pendingInvestment));
   }
 
-  setInvestmentAmount(data: { name: Resource; units: number; cost: number }) {
+  setInvestmentAmount(data: { name: Resource; units: number }) {
     const pendingInventory = _.cloneDeep(this.pendingInvestments);
     pendingInventory[data.name] = data.units;
     const canAfford =

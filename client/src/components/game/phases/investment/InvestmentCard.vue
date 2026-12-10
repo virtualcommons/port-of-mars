@@ -19,15 +19,16 @@
            a col https://bootstrap-vue.org/docs/components/layout#columns-b-col -->
       <div class="w-100"></div>
       <b-col align-self="center">
-        <b-img right v-bind="icon" :src="$getAssetUrl(`icons/${name}.svg`)" :alt="name"> </b-img>
+        <b-img v-bind="icon" right :src="$getAssetUrl(`icons/${name}.svg`)" :alt="name"> </b-img>
       </b-col>
       <b-col align-self="center">
         <!-- FIXME:  adjustment for large screens?  offset-lg="3" lg="6" -->
         <!-- <b-col style="background-color:blue"> -->
         <b-form-spinbutton
-          v-model="units"
-          @input="setInvestmentAmount(units)"
-          :readonly="playerReady || cannotPurchase || isCompulsivePhilanthropist"
+          :value="pendingInvestment"
+          @input="setInvestmentAmount"
+          :readonly="readonly"
+          :aria-label="`${label} units`"
           min="0"
           :max="maxInfluenceInvestment"
           vertical
@@ -68,6 +69,9 @@ export default class InvestmentCard extends Vue {
   @Prop()
   remainingTimeBlocks!: number;
 
+  @Prop({ default: 0 })
+  pendingInvestment!: number;
+
   // prop to signify that this card is part of a Breakdown of Trust event
   @Prop({ default: false })
   breakdownOfTrust!: boolean;
@@ -79,20 +83,13 @@ export default class InvestmentCard extends Vue {
     width: 75,
     height: 75,
   };
-  units: number = 0;
-
-  created() {
-    // we could instead sync pendingInvestments from the server instead of resetting
-    // them client-side, but since the server forces the correct investment, this
-    // is purely visual
-    if (this.isCompulsivePhilanthropist && this.name === "systemHealth") {
-      this.units = this.maxTimeBlocks;
-      this.setInvestmentAmount(this.units);
-    }
-  }
-
-  get isCompulsivePhilanthropist(): boolean {
-    return this.$tstore.getters.player.isCompulsivePhilanthropist;
+  get readonly(): boolean {
+    const player = this.$tstore.getters.player;
+    return (
+      player.ready ||
+      this.cannotPurchase ||
+      (!this.breakdownOfTrust && player.isCompulsivePhilanthropist)
+    );
   }
 
   /**
@@ -102,51 +99,28 @@ export default class InvestmentCard extends Vue {
     return this.cost >= this.$settings.MAXIMUM_COST;
   }
 
-  /**
-   * Units that will be invested when the invest phase ends.
-   */
-  get pendingUnits() {
-    return this.$tstore.getters.player.pendingInvestments[this.name];
-  }
-
-  get maxInfluenceInvestment() {
+  get maxInfluenceInvestment(): number {
+    const remaining = Math.max(0, this.remainingTimeBlocks);
     if (this.breakdownOfTrust) {
-      // in a breakdown of trust event show existing influence resources
-      // to let the player select 2 Influence resources to preserve
       const influenceResourceName = this.name as Resource;
       const influence = this.$tstore.getters.player.inventory[influenceResourceName];
-      return Math.min(this.remainingTimeBlocks, influence);
+      return Math.min(this.pendingInvestment + remaining, influence);
     }
-    return this.cost > this.remainingTimeBlocks ? this.units : this.maxTimeBlocks;
-  }
-
-  get maxTimeBlocks() {
-    return this.$tstore.getters.player.timeBlocks;
+    if (this.cannotPurchase) return this.pendingInvestment;
+    return this.pendingInvestment + Math.floor(remaining / this.cost);
   }
 
   /**
    * Formatted system health label
    */
   get label() {
-    return this.name == ("systemHealth" as any) ? "System Health" : this.name;
+    return this.name === "systemHealth" ? "System Health" : this.name;
   }
 
-  /**
-   * Player readiness status.
-   */
-  get playerReady() {
-    return this.$tstore.getters.player.ready;
-  }
-
-  /**
-   * Purchase
-   */
   setInvestmentAmount(units: number): void {
-    this.$emit("update", {
-      name: this.name,
-      units: units,
-      cost: this.cost,
-    });
+    if (!this.readonly && Number.isInteger(units) && units !== this.pendingInvestment) {
+      this.$emit("update", { name: this.name, units });
+    }
   }
 }
 </script>

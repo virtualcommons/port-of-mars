@@ -1,7 +1,6 @@
 .status-o {
   height: 0.75rem;
   flex: 1;
-  position: relative;
   @include make-center;
   justify-content: space-between;
 
@@ -13,14 +12,7 @@
     border-radius: 0;
   }
 
-  .fader {
-    height: 100%;
-    width: 0%;
-    margin: 0 0.125rem;
-    position: absolute;
-    top: 0;
-    right: 0;
-    background-color: $phase-topbar-background;
-    transition: all 0.15s ease-in-out;
+  .spent {
+    background-color: transparent;
   }
 }
