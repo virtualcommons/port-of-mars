@@ -1,21 +1,11 @@
 <template>
-  <b-container fluid class="h-100 w-100 m-0 p-0 backdrop">
-    <div class="h-100 w-100 d-flex flex-column">
-      <Messages class="p-3"></Messages>
-      <b-row class="h-100 w-100 mx-auto flex-grow-1 p-5" style="max-width: 1400px">
-        <b-col cols="4">
-          <HelpPanel></HelpPanel>
-        </b-col>
-        <b-col cols="8">
-          <router-view
-            @createRoom="createRoom"
-            @joinRoom="joinRoom"
-            @startSoloWithBots="startSoloWithBots"
-          ></router-view>
-        </b-col>
-      </b-row>
-    </div>
-  </b-container>
+  <LobbyLayout title="Free Play">
+    <router-view
+      @createRoom="createRoom"
+      @joinRoom="joinRoom"
+      @startSoloWithBots="startSoloWithBots"
+    />
+  </LobbyLayout>
 </template>
 
 <script lang="ts">
@@ -25,16 +15,12 @@ import { applyLobbyResponses } from "@port-of-mars/client/api/lobby/response";
 import { FreePlayLobbyRequestAPI } from "@port-of-mars/client/api/lobby/request";
 import { AccountAPI } from "@port-of-mars/client/api/account/request";
 import { FREE_PLAY_LOBBY_NAME } from "@port-of-mars/shared/lobby";
-import { GAME_PAGE, CONSENT_PAGE, MANUAL_PAGE } from "@port-of-mars/shared/routes";
-import Countdown from "@port-of-mars/client/components/global/Countdown.vue";
-import HelpPanel from "@port-of-mars/client/components/lobby/HelpPanel.vue";
-import Messages from "@port-of-mars/client/components/global/Messages.vue";
+import { GAME_PAGE, CONSENT_PAGE } from "@port-of-mars/shared/routes";
+import LobbyLayout from "@port-of-mars/client/components/lobby/LobbyLayout.vue";
 
 @Component({
   components: {
-    Countdown,
-    HelpPanel,
-    Messages,
+    LobbyLayout,
   },
 })
 export default class FreePlayLobby extends Vue {
@@ -46,7 +32,6 @@ export default class FreePlayLobby extends Vue {
   accountApi!: AccountAPI;
 
   game = { name: GAME_PAGE };
-  manual = { name: MANUAL_PAGE };
   consent = { name: CONSENT_PAGE };
 
   async created() {
@@ -89,5 +74,3 @@ export default class FreePlayLobby extends Vue {
   }
 }
 </script>
-
-<style lang="scss" scoped></style>

@@ -1,24 +1,18 @@
 <template>
-  <b-row class="h-100 w-100 p-0 m-0 tour-discard-action">
+  <b-row class="w-100 m-0 tour-discard-action">
     <!-- inventory -->
-    <b-col
-      cols="5"
-      class="d-flex flex-column h-100 w-100 py-2 light-shade-25-partition tour-inventory"
-    >
-      <b-row class="h-auto w-100 mx-auto p-3 justify-content-center header">
-        <p class="m-auto">Inventory</p>
-      </b-row>
-      <div class="phase-scroll-pane w-100 my-3 backdrop">
+    <b-col cols="12" md="4" class="phase-panel px-1 mb-2 tour-inventory">
+      <h2 class="phase-heading">Inventory</h2>
+      <div class="mt-2 backdrop">
         <Inventory :isSelf="true" :hideCosts="true" />
       </div>
     </b-col>
 
     <!-- discardable accomplishments -->
-    <b-col cols="7" class="d-flex flex-column h-100 w-100 py-2 tour-purchase">
-      <b-row class="h-auto w-100 mx-auto p-3 justify-content-center header">
-        <p class="m-auto">Discardable Accomplishments</p>
-      </b-row>
-      <div class="phase-scroll-pane w-100 my-3 p-3 backdrop">
+    <b-col cols="12" md="8" class="phase-panel px-1 tour-purchase">
+      <h2 class="phase-heading">Discardable Accomplishments</h2>
+      <p v-if="sortedAccomplishments.length === 0" class="m-2">No accomplishments available.</p>
+      <div v-else class="phase-card-list mt-2">
         <AccomplishmentCard
           v-for="accomplishment in sortedAccomplishments"
           :key="accomplishment.id"
@@ -90,17 +84,3 @@ export default class Discard extends Vue {
   }
 }
 </script>
-
-<style lang="scss" scoped>
-.title {
-  margin: 0 1rem 0 0;
-  font-size: $font-med;
-  font-weight: $bold;
-  color: $phase-topbar-foreground;
-}
-
-.partition {
-  border-right: 0.2rem solid;
-  border-color: $light-shade-25;
-}
-</style>

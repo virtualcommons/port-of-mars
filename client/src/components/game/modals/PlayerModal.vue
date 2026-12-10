@@ -1,91 +1,64 @@
 <template>
-  <b-container fluid class="h-100">
-    <!-- player stats row -->
-    <b-row class="w-100">
-      <!-- player image -->
-      <b-col cols="2">
-        <div class="indicator" :style="indicatorStyle">
-          <div class="frame" :style="frameColor">
-            <img :src="roleImage" :alt="`${role}`" />
-          </div>
-        </div>
-      </b-col>
-      <!-- information -->
-      <b-col cols="6" align-self="center">
-        <h3 class="role">
-          {{ roleData.isSelf ? `${role} (Your Role)` : role }}
-        </h3>
-      </b-col>
+  <div class="player-dossier">
+    <div class="dossier-profile">
+      <div class="dossier-portrait" :style="indicatorStyle">
+        <img :src="roleImage" :style="frameColor" alt="" />
+      </div>
+      <div>
+        <p v-if="isSelf" class="mb-0">Your role</p>
+        <p class="mb-0 font-weight-bold">{{ player.victoryPoints }} victory points</p>
+      </div>
+    </div>
+    <div class="dossier-sections">
+      <section class="backdrop p-2" aria-label="Inventory">
+        <h3 class="dossier-heading dossier-inventory mb-2">Inventory</h3>
+        <Inventory v-if="canViewPrivateInfo" :isSelf="false" :role="role" />
+        <p v-else class="mb-0">This inventory is private.</p>
+      </section>
 
-      <div class="w-100 my-3"></div>
-
-      <!-- col: player inventory -->
-      <b-col cols="6">
-        <h2 class="text-center p-2" style="background-color: var(--primary)">Inventory</h2>
-        <div>
-          <div v-if="!roleData.isSelf && !isUnderAudit">
-            <p class="my-4 text-center">
-              This information cannot be viewed at this time. Check back later...
-            </p>
-          </div>
-          <div v-else-if="roleData.isSelf || isUnderAudit">
-            <Inventory :isSelf="false" :role="role"></Inventory>
-          </div>
-        </div>
-      </b-col>
-      <b-col cols="6">
-        <h2 class="text-center p-2" style="background-color: var(--primary)">Accomplishments</h2>
-        <b-button-group class="w-100 my-3">
+      <section class="backdrop p-2" aria-label="Accomplishments">
+        <h3 class="dossier-heading mb-2">Accomplishments</h3>
+        <b-button-group size="sm" class="modal-view-switch w-100 mb-2">
           <b-button
             squared
-            @click="switchAccomplishmentType('purchasable')"
-            :variant="accomplishmentType === 'purchasable' ? 'secondary' : 'outline-secondary'"
+            :pressed="accomplishmentType === 'purchasable'"
+            :variant="accomplishmentType === 'purchasable' ? 'light' : 'outline-light'"
+            @click="accomplishmentType = 'purchasable'"
           >
             Available
           </b-button>
           <b-button
             squared
-            @click="switchAccomplishmentType('purchased')"
-            :variant="accomplishmentType === 'purchased' ? 'secondary' : 'outline-secondary'"
+            :pressed="accomplishmentType === 'purchased'"
+            :variant="accomplishmentType === 'purchased' ? 'light' : 'outline-light'"
+            @click="accomplishmentType = 'purchased'"
           >
             Purchased
           </b-button>
         </b-button-group>
-        <div class="outer-wrapper backdrop">
-          <div class="p-3" v-if="!roleData.isSelf && !isUnderAudit">
-            <p class="my-4" v-if="accomplishmentType === 'purchasable'">
-              This information is currently private and cannot be viewed at this time.
-            </p>
-            <div class="scroll p-3" v-if="accomplishmentType === 'purchased'">
-              <AccomplishmentCard
-                v-for="accomplishment in accomplishmentCards"
-                :key="accomplishment.id"
-                :accomplishment="accomplishment"
-                :showDescription="false"
-              ></AccomplishmentCard>
-            </div>
-          </div>
-          <!-- col: accomplishments -->
-          <div class="scroll p-3" v-else-if="roleData.isSelf || isUnderAudit">
-            <AccomplishmentCard
-              v-for="accomplishment in accomplishmentCards"
-              :key="accomplishment.id"
-              :accomplishment="accomplishment"
-              :showDescription="false"
-            ></AccomplishmentCard>
-          </div>
+        <p v-if="!canViewPrivateInfo && accomplishmentType === 'purchasable'" class="mb-0">
+          Available accomplishments are private.
+        </p>
+        <p v-else-if="!accomplishmentCards.length" class="mb-0">
+          No {{ accomplishmentType === "purchasable" ? "available" : "purchased" }} accomplishments.
+        </p>
+        <div v-else class="dossier-cards">
+          <AccomplishmentCard
+            v-for="accomplishment in accomplishmentCards"
+            :key="accomplishment.id"
+            :accomplishment="accomplishment"
+          />
         </div>
-      </b-col>
-    </b-row>
-  </b-container>
+      </section>
+    </div>
+  </div>
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop, Inject } from "vue-property-decorator";
-import { Role, Phase } from "@port-of-mars/shared/types";
+import { Component, Vue, Prop } from "vue-property-decorator";
+import { Role } from "@port-of-mars/shared/types";
 import Inventory from "@port-of-mars/client/components/game/Inventory.vue";
 import AccomplishmentCard from "@port-of-mars/client/components/game/accomplishments/AccomplishmentCard.vue";
-import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 
 @Component({
   components: {
@@ -94,141 +67,89 @@ import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
   },
 })
 export default class PlayerModal extends Vue {
-  @Inject() readonly api!: GameRequestAPI;
   @Prop() role!: Role;
-  accomplishmentType: string = "purchased";
+  accomplishmentType: "purchased" | "purchasable" = "purchased";
 
-  get roleData() {
-    return {
-      info: this.$tstore.state.players[this.role],
-      isSelf: this.role === this.$tstore.getters.player.role,
-    };
+  get player() {
+    return this.$tstore.state.players[this.role];
   }
 
-  get gamePhase() {
-    return this.$tstore.state.phase;
+  get isSelf() {
+    return this.role === this.$tstore.getters.player.role;
   }
 
-  get phase() {
-    return Phase;
+  get canViewPrivateInfo() {
+    return this.isSelf || this.$tstore.getters.isUnderAudit;
   }
 
-  get ranking() {
-    return (
-      Object.keys(this.$tstore.state.players)
-        .sort((a, b) => {
-          return (
-            this.$tstore.state.players[b as Role].victoryPoints -
-            this.$tstore.state.players[a as Role].victoryPoints
-          );
-        })
-        .indexOf(this.role) + 1
-    );
+  get roleImage() {
+    return this.$getAssetUrl(`characters/${this.role || "Researcher"}.png`);
   }
 
-  get isUnderAudit() {
-    return this.$tstore.getters.isUnderAudit;
-  }
-
-  get roleImage(): any {
-    return this.role
-      ? this.$getAssetUrl(`characters/${this.role}.png`)
-      : this.$getAssetUrl(`characters/Researcher.png`);
-  }
-
-  get frameColor(): object {
-    return this.role
-      ? { backgroundColor: `var(--color-${this.role})` }
-      : { backgroundColor: `var(--color-Researcher)` };
+  get frameColor() {
+    return { backgroundColor: `var(--color-${this.role || "Researcher"})` };
   }
 
   get indicatorStyle() {
-    return !this.roleData.info.ready
-      ? { border: `0.2rem solid var(--color-${this.role})` }
-      : { border: `0.2rem solid var(--green)` };
+    return { borderColor: this.player.ready ? "var(--green)" : `var(--color-${this.role})` };
   }
 
-  get accomplishmentCards(): any {
-    switch (this.accomplishmentType) {
-      case "purchasable":
-        return this.roleData.info.accomplishments.purchasable;
-      case "purchased":
-        return this.roleData.info.accomplishments.purchased;
-      default:
-        return this.roleData.info.accomplishments.purchasable;
-    }
-  }
-
-  switchAccomplishmentType(type: string): void {
-    this.accomplishmentType = type;
+  get accomplishmentCards() {
+    return this.player.accomplishments[this.accomplishmentType];
   }
 }
 </script>
 
-<style lang="scss" scoped>
-.scroll {
-  overflow-y: auto;
-  overflow-x: hidden;
-  max-height: 20rem;
+<style scoped>
+.modal-view-switch :deep(.btn.active) {
+  color: var(--black);
 }
 
-.outer-wrapper {
-  height: 20rem;
+.dossier-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
 }
 
-.picture,
-.information,
-.trade {
+.dossier-portrait {
+  flex: 0 0 3.5rem;
+  aspect-ratio: 1;
+  padding: 0.125rem;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.dossier-portrait img {
+  display: block;
+  width: 100%;
   height: 100%;
-  padding: 0;
-}
-
-.picture {
-  overflow: hidden;
-  @include make-column-and-center;
-}
-
-.indicator {
-  height: 8rem;
-  width: 8rem;
-  padding: 0.25rem;
-  border-radius: 50%;
-}
-
-.frame {
-  @include expand;
-  border-radius: 50%;
-  @include make-center;
-}
-
-img {
+  border-radius: inherit;
   object-fit: cover;
-  height: 60%;
 }
 
-.information {
-  @include make-column-and-center;
-  align-items: flex-start;
+.dossier-sections,
+.dossier-cards {
+  display: grid;
+  gap: 0.5rem;
+}
 
-  .role {
-    margin-bottom: 0.25rem;
-    color: $light-shade;
-    font-size: $font-large;
-    font-weight: $bold;
-  }
+.dossier-sections {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+}
 
-  .score {
-    margin-bottom: 0.25rem;
-    color: $light-shade;
-    font-size: $font-med;
-    font-weight: $medium;
-  }
+.dossier-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-auto-rows: 1fr;
+}
 
-  .ranking {
-    margin-bottom: 0;
-    color: $light-shade;
-    font-size: $font-med;
-    font-weight: $medium;
-  }
+.dossier-heading {
+  font-size: 1rem;
+  color: var(--light-accent);
+}
+
+.dossier-inventory {
+  color: var(--trade-request-blue);
 }
 </style>

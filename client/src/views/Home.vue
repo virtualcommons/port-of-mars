@@ -60,8 +60,8 @@
             <char-carousel></char-carousel>
           </b-col>
           <div class="w-100 mb-3"></div>
-          <b-button variant="link" @click="scrollToAboutSection">
-            <h1><b-icon-chevron-down></b-icon-chevron-down></h1>
+          <b-button variant="link" aria-label="About Port of Mars" @click="scrollToAboutSection">
+            <b-icon-chevron-down scale="1.5" aria-hidden="true" />
           </b-button>
         </b-row>
       </div>
@@ -147,9 +147,8 @@
             <div class="bg-dark p-3">
               <LeaderboardTable
                 :showWithBots="false"
-                :showgameStats="false"
+                :show-game-stats="false"
                 :limit="10"
-                maxHeight="300px"
               ></LeaderboardTable>
             </div>
           </b-col>
@@ -220,7 +219,8 @@ export default class Home extends Vue {
   scrollToAboutSection() {
     const el = this.$refs.aboutSection as Element;
     if (el) {
-      el.scrollIntoView({ block: "start", behavior: "smooth" });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
     }
   }
 }
@@ -244,11 +244,10 @@ p {
 }
 
 .welcome {
-  min-height: calc(100vh - 85px);
+  min-height: min(40rem, 85vh);
   background: url("../assets/images/stars-bg.jpg") no-repeat;
   background-position: top;
   background-size: cover;
-  background-attachment: fixed;
 }
 
 .about {

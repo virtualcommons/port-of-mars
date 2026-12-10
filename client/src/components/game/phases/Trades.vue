@@ -1,47 +1,44 @@
 <template>
-  <b-row class="h-100 w-100 flex-column flex-nowrap m-0 p-0 tour-active-trades-list">
+  <div class="tour-trade tour-active-trades-list">
     <!-- header -->
-    <b-row class="h-auto w-100 flex-shrink-0 p-0 m-0 justify-content-between">
-      <b-col
-        cols="9"
-        class="h-100 w-100 p-3 m-0 d-flex flex-row justify-content-between align-items-center header"
+    <div class="trade-controls phase-heading">
+      <h2 class="h6 mb-0 mr-auto">Active Trades</h2>
+      <b-form-checkbox v-model="checked" switch>
+        <span v-if="checked">Your Trades</span>
+        <span v-else>All Trades</span>
+      </b-form-checkbox>
+      <b-button
+        squared
+        v-b-modal.trade-request-modal
+        class="tour-request-trade"
+        :disabled="playerReady"
       >
-        <p class="my-auto">Active Trades</p>
-        <b-form-checkbox v-model="checked" switch>
-          <span v-if="checked">Your Trades</span>
-          <span v-else>All Trades</span>
-        </b-form-checkbox>
-      </b-col>
-      <b-col cols="3" class="h-100 w-100 p-0">
-        <b-button
-          squared
-          v-b-modal.trade-request-modal
-          class="h-100 w-100 mr-5 ml-1 tour-request-trade"
-          :disabled="playerReady"
-          @click="makeToast"
-        >
-          Request a Trade
-        </b-button>
-        <b-modal
-          id="trade-request-modal"
-          title="Trade Request"
-          centered
-          scrollable
-          no-stacking
-          hide-footer
-          header-bg-variant="primary"
-          header-border-variant="primary"
-          body-bg-variant="dark"
-          size="xl"
-        >
-          <template #default="{ hide }">
-            <TradeRequestModal @submitted="hide()" />
-          </template>
-        </b-modal>
-      </b-col>
-    </b-row>
+        Request a Trade
+      </b-button>
+      <b-modal
+        id="trade-request-modal"
+        title="Trade Request"
+        centered
+        scrollable
+        no-stacking
+        hide-footer
+        header-bg-variant="primary"
+        header-border-variant="primary"
+        body-bg-variant="dark"
+        header-class="py-2 px-3"
+        body-class="p-2 p-sm-3"
+        size="lg"
+      >
+        <template #default="{ hide }">
+          <TradeRequestModal @submitted="hide()" />
+        </template>
+      </b-modal>
+    </div>
     <!-- trade list -->
-    <div class="phase-scroll-pane w-100 my-3 p-3 backdrop">
+    <div class="mt-2 backdrop p-2">
+      <p v-if="!trades.length" class="mb-0">
+        {{ checked ? "You have no active trades." : "No active trades yet." }}
+      </p>
       <ActiveTrade
         v-for="trade in trades"
         :key="trade.id"
@@ -49,7 +46,7 @@
         :participant="associatedWithTrade(trade)"
       />
     </div>
-  </b-row>
+  </div>
 </template>
 
 <script lang="ts">
@@ -57,6 +54,7 @@ import { Component, Inject, Vue } from "vue-property-decorator";
 import ActiveTrade from "./trade/ActiveTrade.vue";
 import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 import { Phase } from "@port-of-mars/shared/types";
+import { HUDLeftView } from "@port-of-mars/shared/game/client/panes";
 import TradeRequestModal from "@port-of-mars/client/components/game/modals/TradeRequestModal.vue";
 
 @Component({
@@ -75,17 +73,6 @@ export default class Trades extends Vue {
 
   set checked(checked: boolean) {
     this.$tstore.commit("SET_TOGGLE_YOUR_TRADES", checked);
-  }
-
-  get phase() {
-    return this.$tstore.state.phase;
-  }
-
-  /**
-   * If player is ready, disabled is true.
-   */
-  get disabled() {
-    return this.playerReady;
   }
 
   /**
@@ -113,7 +100,6 @@ export default class Trades extends Vue {
       trades
         // filter the trades by active filter (show all trades vs local player's trades)
         .filter(trade => {
-          // this.$tstore.commit('SET_TRADE_FILTER', !this.checked);
           return !this.checked || this.associatedWithTrade(trade) != -1;
         })
 
@@ -133,8 +119,8 @@ export default class Trades extends Vue {
   }
 
   created() {
-    if (this.phase === Phase.trade) {
-      this.api.setHUDLeftView(2);
+    if (this.$tstore.state.phase === Phase.trade) {
+      this.api.setHUDLeftView(HUDLeftView.Accomplishments);
     }
   }
 
@@ -149,34 +135,17 @@ export default class Trades extends Vue {
   associatedWithTrade(trade: any): number {
     return trade.recipient.role == this.myRole ? 1 : trade.sender.role == this.myRole ? 0 : -1;
   }
-
-  /**
-   * Open trade request modal when player wants to initiate a trade.
-   */
-  // requestTrade() {
-  //   this.api.setModalVisible({ type: "TradeRequestModal", data: {} });
-  //   this.$root.$emit("bv::show::modal", "gameModal");
-  //   if (this.$tstore.state.round < 3) this.makeToast();
-  // }
-
-  makeToast() {
-    if (this.$tstore.state.round < 3) {
-      this.$bvToast.toast(
-        "To initiate a trade request, select a trade partner first. Then make your offer and request.",
-        {
-          title: "Remember!",
-          toaster: "b-toaster-top-left",
-          variant: "warning",
-          solid: true,
-          autoHideDelay: 7000,
-        }
-      );
-    }
-  }
 }
 </script>
 
 <style lang="scss" scoped>
+.trade-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
 button {
   @include reset-button;
   @include default-transition-base;

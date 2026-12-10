@@ -1,10 +1,8 @@
 <template>
-  <b-container class="h-100 p-0 m-0 bg" fluid>
-    <b-row no-gutters class="h-100 w-100">
-      <Navbar v-if="showNav"></Navbar>
-      <router-view :class="bodyClass" :key="topLevelPath"></router-view>
-    </b-row>
-  </b-container>
+  <div class="app-shell bg">
+    <Navbar v-if="showNav" />
+    <router-view class="app-page" :key="topLevelPath" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -13,10 +11,6 @@ import { useRoute } from "vue-router";
 import Navbar from "@port-of-mars/client/components/global/Navbar.vue";
 import {
   GAME_PAGE,
-  MANUAL_PAGE,
-  HOME_PAGE,
-  ABOUT_PAGE,
-  PRIVACY_PAGE,
   PROLIFIC_SOLO_STUDY_PAGE,
   PROLIFIC_MULTIPLAYER_STUDY_PAGE,
   PROLIFIC_INTERACTIVE_STUDY_PAGE,
@@ -29,18 +23,8 @@ const fullScreenPages = new Set([
   PROLIFIC_MULTIPLAYER_STUDY_PAGE,
   PROLIFIC_INTERACTIVE_STUDY_PAGE,
 ]);
-const scrollablePages = new Set([HOME_PAGE, ABOUT_PAGE, MANUAL_PAGE, PRIVACY_PAGE]);
-
 const topLevelPath = computed(() => route.path.split("/")[1]);
 const showNav = computed(() => !fullScreenPages.has(String(route.name)));
-const isScrollable = computed(() => scrollablePages.has(String(route.name)));
-const bodyClass = computed(() => ({
-  "h-100": !isScrollable.value,
-  "d-flex": !isScrollable.value,
-  "flex-grow-1": !isScrollable.value,
-  "h-auto": isScrollable.value,
-  "body-content": showNav.value,
-}));
 </script>
 
 <style lang="scss">
@@ -59,8 +43,21 @@ const bodyClass = computed(() => ({
   height: 100%;
 }
 
-.body-content {
-  padding-top: 85px !important;
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-page {
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.app-shell :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--light-accent);
+  outline-offset: 2px;
 }
 
 .bg {

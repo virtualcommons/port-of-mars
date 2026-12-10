@@ -1,52 +1,31 @@
 <template>
-  <!--  d-flex: transform b-container into flex-item -->
-  <!--  flex-column: set vertical direction on flex-items -->
-  <b-container fluid class="h-100 m-0 p-0 d-flex flex-column tour-split-chat-log">
-    <!-- h-auto: auto sets height + gives row a height -->
-    <!-- ** must give a height in order for flex-grow-1 to work below -->
-    <b-row class="h-auto w-100 p-0 justify-content-center">
-      <!-- buttons: toggle chat | mars log | split -->
-      <b-button-group class="w-100">
-        <b-button
-          squared
-          :variant="currentView === view.Chat ? 'secondary' : 'outline-secondary'"
-          @click="switchCurrentView(view.Chat)"
-          >Chat</b-button
-        >
-        <b-button
-          squared
-          :variant="currentView === view.MarsLog ? 'secondary' : 'outline-secondary'"
-          @click="switchCurrentView(view.MarsLog)"
-          >Mars Log</b-button
-        >
-        <b-button
-          squared
-          :variant="currentView === view.Split ? 'secondary' : 'outline-secondary'"
-          @click="switchCurrentView(view.Split)"
-          >Split</b-button
-        >
-      </b-button-group>
-    </b-row>
-    <!-- flex-grow-1: tells this row to grow as needed to fill the remainder -->
-    <!-- height of b-container -->
-    <!-- flex-column: set vertical direction (cols stack on top consecutively -->
-    <b-row class="flex-grow-1 flex-column p-0 w-100 justify-content-center">
-      <b-col
+  <div class="communications tour-split-chat-log">
+    <b-button-group aria-label="Communications view">
+      <b-button
+        v-for="option in [view.Chat, view.MarsLog, view.Split]"
+        :key="option"
+        squared
+        :aria-pressed="currentView === option"
+        @click="switchCurrentView(option)"
+      >
+        {{ viewLabels[option] }}
+      </b-button>
+    </b-button-group>
+    <div class="communication-panes">
+      <div
         v-show="currentView === view.MarsLog || currentView === view.Split"
-        class="w-100 mt-2 tour-log-view overflow-hidden"
-        style="border: 0.125rem solid #a49ca6"
+        class="communication-pane tour-log-view"
       >
         <MarsLog :logs="logs" />
-      </b-col>
-      <b-col
+      </div>
+      <div
         v-show="currentView === view.Chat || currentView === view.Split"
-        class="w-100 mt-2 tour-chat overflow-hidden"
-        style="border: 0.125rem solid #a49ca6"
+        class="communication-pane tour-chat"
       >
         <Chat :messages="messages" />
-      </b-col>
-    </b-row>
-  </b-container>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script lang="ts">
@@ -81,9 +60,11 @@ export default class ChatMarsLog extends Vue {
     return this.$tstore.getters.logs;
   }
 
-  buttonClass(buttonViewOption: ChatMarsLogView) {
-    return buttonViewOption === this.currentView ? "selected" : "";
-  }
+  viewLabels = {
+    [ChatMarsLogView.Chat]: "Chat",
+    [ChatMarsLogView.MarsLog]: "Mars Log",
+    [ChatMarsLogView.Split]: "Split",
+  };
 
   switchCurrentView(view: ChatMarsLogView) {
     this.api.setChatMarsLogView(view);
@@ -92,24 +73,52 @@ export default class ChatMarsLog extends Vue {
 </script>
 
 <style scoped lang="scss">
-button {
-  @include reset-button;
-  width: 100%;
-  padding: 0.5rem 1rem;
-  margin: 0;
-  border-radius: 0;
-  font-size: $font-med;
-  font-weight: $bold !important;
-  text-align: center;
-  color: $dark-accent;
-  border: 0.125rem solid $dark-accent;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
-  &:disabled {
-    opacity: 0.5;
+.communications,
+.communication-panes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.communications {
+  height: 100%;
+}
+
+.communication-panes {
+  flex: 1;
+}
+
+.communication-pane {
+  min-height: 0;
+  border: 1px solid var(--light-shade-25);
+}
+
+@media (max-width: 991px) {
+  .communication-pane :deep(.chat-history),
+  .communication-pane :deep(.scroll-to-recent) {
+    max-height: 20rem;
   }
-  &.selected {
-    color: $dark-shade;
-    background-color: $dark-accent;
+}
+
+@media (min-width: 992px) {
+  .communication-pane {
+    flex: 1 1 0;
+  }
+}
+
+button {
+  flex: 1 1 0;
+  min-height: 2.75rem;
+  padding: 0.375rem;
+  background: var(--light-shade-05);
+  border-color: var(--light-shade-25);
+  color: var(--light-shade);
+  font-weight: 700;
+
+  &[aria-pressed="true"] {
+    background: var(--light-shade);
+    color: var(--dark-shade);
   }
 }
 </style>

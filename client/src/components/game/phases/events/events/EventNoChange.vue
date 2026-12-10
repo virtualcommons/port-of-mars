@@ -1,17 +1,7 @@
 <template>
   <div class="event-no-change">
-    <div class="wrapper">
-      <p class="note">Note</p>
-      <p class="event-text">{{ eventNoChangeText }}</p>
-    </div>
-    <button
-      @click="setReadiness"
-      class="animated pulse slower infinite"
-      type="button"
-      name="button"
-    >
-      Continue
-    </button>
+    <p class="mb-0">{{ eventNoChangeText }}</p>
+    <b-button squared size="sm" variant="light" @click="setReadiness">Continue</b-button>
   </div>
 </template>
 
@@ -40,7 +30,6 @@ export default class EventNoChange extends Vue {
   }
 
   setReadiness(): void {
-    console.log("EVENT (CONTINUE)");
     this.api.setPlayerReadiness(true);
   }
 }

@@ -19,7 +19,7 @@
       </b-row>
       <b-row align-v="stretch" align-h="center" class="h-75 p-2">
         <b-col v-if="!completed">
-          <div class="h-100 w-100 p-2 scrollable">
+          <div class="event-accomplishment-list h-100 w-100 p-2 scrollable">
             <AccomplishmentCard
               v-for="accomplishment in purchasedAccomplishments"
               :key="accomplishment.id"
@@ -96,4 +96,10 @@ export default class AccomplishmentsSelectPurchased extends Vue {
 }
 </script>
 
-<style lang="scss" scoped></style>
+<style scoped>
+.event-accomplishment-list {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+}
+</style>

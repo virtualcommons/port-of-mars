@@ -1,7 +1,10 @@
 <template>
-  <b-container fluid class="h-100 w-100 d-flex justify-content-center align-items-center backdrop">
+  <b-container
+    fluid
+    class="w-100 d-flex justify-content-center align-items-start p-2 p-md-3 backdrop"
+  >
     <div id="login-container" class="content-container">
-      <b-form>
+      <div>
         <h1 class="text-center">Login or Sign Up</h1>
         <hr />
         <p>
@@ -41,6 +44,7 @@
               class="w-100 mb-2"
               id="input-username"
               v-model="devLoginUsername"
+              aria-label="Test mode username"
               placeholder="Sign up or sign back in with a username"
               description="Enter any unique-ish username"
               required
@@ -58,7 +62,7 @@
         <b-button block variant="facebook" size="lg" class="mb-3" :href="facebookLoginUrl">
           <b-icon-facebook class="float-left" />Sign in with Facebook
         </b-button>
-      </b-form>
+      </div>
     </div>
   </b-container>
 </template>
@@ -116,8 +120,16 @@ export default class Login extends Vue {
 
 <style lang="scss" scoped>
 #login-container {
-  padding: 2rem;
-  width: 30rem;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  width: min(100%, 30rem);
+
+  h1 {
+    font-size: clamp(1.375rem, 5vw, 2rem);
+  }
+
+  hr {
+    margin: 1rem 0;
+  }
 }
 
 ul {

@@ -7,10 +7,10 @@ describe("App.vue", () => {
     const wrapper = shallowMount(App, {
       global: {
         provide: { [routeLocationKey as symbol]: { name: "Home", path: "/" } },
-        stubs: ["BContainer", "BRow", "RouterView"],
+        stubs: ["RouterView"],
       },
     });
-    expect(wrapper.classes()).toEqual(expect.arrayContaining(["h-100", "bg"]));
+    expect(wrapper.find(".app-page").exists()).toBe(true);
     wrapper.unmount();
   });
 });

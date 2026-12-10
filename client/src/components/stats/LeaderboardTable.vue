@@ -1,56 +1,76 @@
 <template>
-  <b-table
-    dark
-    sticky-header
-    no-border-collapse
-    fixed
-    striped
-    :style="`max-height: ${maxHeight}`"
-    class="h-100 m-0 custom-table"
-    :fields="showGameStats ? leaderboardFields.concat(gameStatsFields) : leaderboardFields"
-    :items="showWithBots ? leaderboardData.withBots : leaderboardData.withoutBots"
-    sort-by="rank"
-    :sort-asc="true"
-    sort-icon-left
-    show-empty
-  >
-    <!-- headers -->
-    <template #head(username)> Player </template>
-    <template #head(points)>
-      Points
-      <small>
-        <b-icon-question-circle id="l-points-tooltip" class="ml-2" scale="1" />
-      </small>
-      <b-tooltip target="l-points-tooltip" placement="top" variant="light">
-        The total number of Victory Points a player has earned in games where the entire group
-        survived.
-      </b-tooltip>
-    </template>
-    <template #head(victoryPercentage)>
-      Victory %
-      <small>
-        <b-icon-question-circle id="l-victory-percentage-tooltip" class="ml-2" scale="1" />
-      </small>
-      <b-tooltip target="l-victory-percentage-tooltip" placement="top" variant="light">
-        Percentage of games that ended in victory that this player has participated in (not
-        necessarily as the highest scoring player).
-      </b-tooltip>
-    </template>
-    <template #head(totalGames)> Games Played </template>
-    <!-- cells -->
-    <template #cell(rank)="data">
-      {{ "#" + data.item.rank }}
-    </template>
-    <template #cell(victoryPercentage)="data"> {{ getVictoryPercentage(data.item) }}% </template>
-    <template #cell(totalGames)="data">
-      {{ getTotalGamesPlayed(data.item) }}
-    </template>
-    <template #empty> No players found. Be the first! </template>
-  </b-table>
+  <div>
+    <b-table
+      :id="pageSize ? 'multiplayer-scores' : undefined"
+      :per-page="pageSize"
+      :current-page="currentPage"
+      dark
+      :sticky-header="maxHeight === 'none' ? false : maxHeight"
+      small
+      no-border-collapse
+      fixed
+      striped
+      :style="`max-height: ${maxHeight}`"
+      class="m-0 custom-table"
+      table-class="scores-table"
+      :fields="showGameStats ? leaderboardFields.concat(gameStatsFields) : leaderboardFields"
+      :items="showWithBots ? leaderboardData.withBots : leaderboardData.withoutBots"
+      sort-by="rank"
+      :sort-asc="true"
+      sort-icon-left
+      show-empty
+    >
+      <!-- headers -->
+      <template #head(username)> Player </template>
+      <template #head(points)>
+        Points
+        <small>
+          <b-icon-question-circle id="l-points-tooltip" class="ml-2" scale="1" />
+        </small>
+        <b-tooltip target="l-points-tooltip" placement="top" variant="light">
+          The total number of Victory Points a player has earned in games where the entire group
+          survived.
+        </b-tooltip>
+      </template>
+      <template #head(victoryPercentage)>
+        Victory %
+        <small>
+          <b-icon-question-circle id="l-victory-percentage-tooltip" class="ml-2" scale="1" />
+        </small>
+        <b-tooltip target="l-victory-percentage-tooltip" placement="top" variant="light">
+          Percentage of games that ended in victory that this player has participated in (not
+          necessarily as the highest scoring player).
+        </b-tooltip>
+      </template>
+      <template #head(totalGames)> Games Played </template>
+      <!-- cells -->
+      <template #cell(rank)="data">
+        {{ "#" + data.item.rank }}
+      </template>
+      <template #cell(victoryPercentage)="data"> {{ getVictoryPercentage(data.item) }}% </template>
+      <template #cell(totalGames)="data">
+        {{ getTotalGamesPlayed(data.item) }}
+      </template>
+      <template #empty> No players found. Be the first! </template>
+    </b-table>
+    <b-pagination
+      v-if="
+        pageSize &&
+        (showWithBots ? leaderboardData.withBots : leaderboardData.withoutBots).length > pageSize
+      "
+      v-model="currentPage"
+      :total-rows="(showWithBots ? leaderboardData.withBots : leaderboardData.withoutBots).length"
+      :per-page="pageSize"
+      aria-controls="multiplayer-scores"
+      aria-label="Leaderboard pages"
+      size="sm"
+      class="m-2"
+    />
+  </div>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from "vue-property-decorator";
+import { Component, Prop, Vue, Watch } from "vue-property-decorator";
 import { StatsAPI } from "@port-of-mars/client/api/stats/request";
 import { LeaderboardData, LeaderboardItem } from "@port-of-mars/shared/types";
 
@@ -61,6 +81,9 @@ export default class Leaderboard extends Vue {
   @Prop({ default: true }) showGameStats!: boolean;
   @Prop({ default: "none" }) maxHeight!: string;
 
+  @Prop({ default: 0 }) pageSize!: number;
+
+  currentPage = 1;
   api!: StatsAPI;
 
   leaderboardData: LeaderboardData = {
@@ -69,6 +92,11 @@ export default class Leaderboard extends Vue {
   };
   leaderboardFields = [{ key: "rank", sortable: true }, { key: "username" }, { key: "points" }];
   gameStatsFields = [{ key: "victoryPercentage" }, { key: "totalGames" }];
+
+  @Watch("showWithBots")
+  resetPage() {
+    this.currentPage = 1;
+  }
 
   async created() {
     await this.fetchLeaderboardData();
@@ -122,3 +150,10 @@ export default class Leaderboard extends Vue {
   }
 }
 </script>
+
+<style scoped>
+:deep(.scores-table),
+.scores-table {
+  overflow-wrap: anywhere;
+}
+</style>

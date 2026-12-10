@@ -8,11 +8,11 @@
     height: 100%;
     width: 100%;
     margin: 0 0.125rem;
-    background-color: $phase-topbar-foreground;
+    background-color: var(--light-accent);
     border-radius: 0;
   }
 
   .spent {
-    background-color: transparent;
+    background-color: var(--light-shade-25);
   }
 }

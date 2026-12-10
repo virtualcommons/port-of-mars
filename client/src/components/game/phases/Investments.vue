@@ -1,53 +1,48 @@
 <template>
-  <b-row class="h-100 w-100 p-0 m-0 tour-invest-action">
+  <b-row class="w-100 m-0 tour-invest-action">
     <!-- invest -->
-    <b-col cols="8" class="d-flex flex-column h-100 w-100 light-shade-25-partition">
+    <b-col cols="12" md="7" class="phase-panel mb-2 px-1">
       <!-- timeblocks header -->
-      <b-row class="h-auto w-100 mx-auto p-3 tour-time-blocks header">
-        <p class="mx-2 my-auto">Time Blocks</p>
+      <div class="d-flex flex-shrink-0 align-items-center phase-heading tour-time-blocks">
+        <h2 class="h6 mr-2 mb-0 text-nowrap">Time Blocks</h2>
         <TimeBlockMeter
           :totalTimeBlocks="totalTimeBlocks"
           :remainingTimeBlocks="remainingTimeBlocks"
           class="meter my-auto"
         />
-        <span class="mx-2 my-auto"
+        <span class="ml-2 text-nowrap"
           >{{ remainingTimeBlocks }}
           <b-icon-clock-fill class="mx-2" scale="1.3"></b-icon-clock-fill>
         </span>
-      </b-row>
+      </div>
       <!-- influences -->
-      <!-- Investment cards are not nested in a b-col because we want to
-      align cards in a row, not column -->
-      <b-row align-h="around" class="flex-grow-1 w-100 mx-auto my-3 p-2 tour-invest backdrop">
+      <div class="tour-invest investment-grid mt-2">
         <InvestmentCard
           v-for="investment in investments"
           :key="investment.name"
           v-bind="investment"
           :remainingTimeBlocks="remainingTimeBlocks"
           @update="investTimeBlocks"
-          class="my-1"
-        ></InvestmentCard>
-      </b-row>
+          class="w-100"
+        />
+      </div>
     </b-col>
     <!-- purchasable accomplishments -->
-    <b-col cols="4" class="d-flex flex-column h-100 w-100">
+    <b-col cols="12" md="5" class="phase-panel px-1">
       <!-- header -->
-      <b-row class="h-auto w-100 mx-auto p-3 justify-content-center header">
-        <p class="mx-2 my-auto">Accomplishments</p>
-      </b-row>
+      <h2 class="phase-heading">Accomplishments</h2>
       <!-- accomplishments -->
-      <b-row class="flex-grow-1 w-100 mx-auto my-3 p-2 backdrop">
-        <b-col>
-          <div class="h-100 p-2 scrollable">
-            <AccomplishmentCard
-              v-for="accomplishment in purchasableAccomplishments"
-              :key="accomplishment.id"
-              :accomplishment="accomplishment"
-              :enableModal="true"
-            ></AccomplishmentCard>
-          </div>
-        </b-col>
-      </b-row>
+      <p v-if="purchasableAccomplishments.length === 0" class="m-2">
+        No accomplishments available.
+      </p>
+      <div v-else class="accomplishment-list phase-card-list mt-2">
+        <AccomplishmentCard
+          v-for="accomplishment in purchasableAccomplishments"
+          :key="accomplishment.id"
+          :accomplishment="accomplishment"
+          :enableModal="true"
+        />
+      </div>
     </b-col>
   </b-row>
 </template>
@@ -180,9 +175,25 @@ export default class Investments extends Vue {
 }
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
+.investment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+}
+
+.tour-invest-action .accomplishment-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+@media (max-width: 575px) {
+  .tour-invest-action .accomplishment-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+}
+
 .meter {
-  flex: 1;
+  min-width: 0;
   overflow-x: hidden;
 }
 </style>

@@ -1,55 +1,35 @@
 <template>
-  <b-row class="h-100 w-100 m-0 p-0 overflow-hidden">
-    <b-col cols="5" class="h-100 w-100 m-0 p-0 text-center">
-      <b-row class="w-100">
-        <Player></Player>
-      </b-row>
-      <b-row align-v="end" class="w-100 pb-2">
-        <HUDLeftButtons></HUDLeftButtons>
-      </b-row>
-    </b-col>
-    <b-col
-      cols="7"
-      v-show="currentView === view.OtherPlayers"
-      class="h-100 w-100 p-0 m-0 tour-players"
-      style="background-color: rgba(241, 224, 197, 0.05); overflow-y: auto; overflow-x: hidden"
+  <div class="player-hud">
+    <div class="self-player">
+      <Player />
+      <HUDLeftButtons />
+    </div>
+    <div
+      :inert="currentView === view.OtherPlayers ? null : ''"
+      class="player-hud-pane tour-players backdrop"
     >
       <OtherPlayers
         v-for="player in otherPlayers"
-        v-bind="player"
         :key="player.role"
         :role="player.role"
         :ready="player.ready"
         :victoryPoints="player.victoryPoints"
       ></OtherPlayers>
-    </b-col>
-    <b-col
-      cols="7"
-      v-show="currentView === view.Inventory"
-      class="h-100 w-100 p-0 m-0"
-      style="background-color: rgba(241, 224, 197, 0.05); overflow-y: auto; overflow-x: hidden"
+    </div>
+    <div :inert="currentView === view.Inventory ? null : ''" class="player-hud-pane backdrop">
+      <Inventory :isSelf="true" :hideCosts="false" />
+    </div>
+    <div
+      :inert="currentView === view.Accomplishments ? null : ''"
+      class="player-hud-pane tour-active-accomplishments backdrop"
     >
-      <div class="h-100 w-100 position-absolute" style="overflow-y: auto; overflow-x: hidden">
-        <Inventory :isSelf="true" :hideCosts="false" />
-      </div>
-    </b-col>
-    <b-col
-      cols="7"
-      v-show="currentView === view.Accomplishments"
-      class="h-100 w-100 p-0 m-0 tour-active-accomplishments"
-      style="background-color: rgba(241, 224, 197, 0.05)"
-    >
-      <div class="h-100 w-100 position-absolute" style="overflow-y: auto; overflow-x: hidden">
-        <AccomplishmentCard
-          v-for="accomplishment in accomplishmentCards"
-          :key="accomplishment.id"
-          :accomplishment="accomplishment"
-          :showDescription="false"
-          :showCost="false"
-        ></AccomplishmentCard>
-      </div>
-    </b-col>
-  </b-row>
+      <AccomplishmentCard
+        v-for="accomplishment in accomplishmentCards"
+        :key="accomplishment.id"
+        :accomplishment="accomplishment"
+      />
+    </div>
+  </div>
 </template>
 
 <script lang="ts">
@@ -99,11 +79,42 @@ export default class HUDLeft extends Vue {
 }
 </script>
 
-<style lang="scss" scoped>
-.scroll-container {
-  background-color: $light-shade-05;
-  height: 45%;
-  overflow-y: auto;
-  overflow-x: hidden;
+<style scoped>
+.player-hud {
+  display: grid;
+  grid-template-columns: minmax(6.75rem, 2fr) minmax(0, 3fr);
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.self-player {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+/* Keep every view in the same grid cell so the tallest view sets the row height. */
+.player-hud-pane {
+  grid-area: 1 / 2;
+  min-width: 0;
+}
+
+.player-hud-pane[inert] {
+  visibility: hidden;
+}
+
+.tour-players {
+  display: grid;
+  align-content: center;
+}
+
+.tour-active-accomplishments {
+  display: grid;
+  grid-auto-rows: 1fr;
+  align-content: start;
+  gap: 0.25rem;
 }
 </style>

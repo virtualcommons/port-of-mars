@@ -1,6 +1,6 @@
 <template>
-  <b-container class="h-100" fluid style="color: var(--light-shade)">
-    <b-row align-v="center" class="h-100 w-100">
+  <b-container class="px-2" fluid style="color: var(--light-shade)">
+    <b-row align-v="center" class="m-0 w-100">
       <component :is="eventView" :eventView="layout"></component>
     </b-row>
   </b-container>

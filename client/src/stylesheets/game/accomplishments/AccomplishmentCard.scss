@@ -3,19 +3,6 @@
   max-height: 20rem !important;
 }
 
-.cost {
-  height: 2rem;
-  width: 2rem;
-  padding: 0.25rem;
-  border-radius: 50%;
-  margin: 0.125rem;
-  background-color: $light-shade;
-}
-
-.unattainable-resource {
-  background-color: $light-shade-25 !important;
-}
-
 .card-header-title {
   color: $dark-shade !important;
   &:hover {

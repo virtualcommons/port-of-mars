@@ -1,14 +1,8 @@
 <template>
-  <b-container fluid class="h-100 m-0 p-0">
-    <b-row class="h-100 w-100 m-0 p-0">
-      <b-col class="h-100 w-100 m-0 p-0">
-        <HUDLeft></HUDLeft>
-      </b-col>
-      <b-col class="h-100 w-100 m-0 p-0">
-        <HUDRight></HUDRight>
-      </b-col>
-    </b-row>
-  </b-container>
+  <div class="game-hud">
+    <HUDLeft />
+    <HUDRight />
+  </div>
 </template>
 
 <script lang="ts">
@@ -24,3 +18,17 @@ import HUDRight from "@port-of-mars/client/components/game/HUDRight.vue";
 })
 export default class HUD extends Vue {}
 </script>
+
+<style scoped>
+.game-hud {
+  display: grid;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .game-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>

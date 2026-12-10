@@ -3,127 +3,92 @@
     fluid
     :style="cardBorderStyle"
     style="background-color: var(--dark-shade)"
-    class="p-0 mx-0 mb-2"
+    class="accomplishment-card p-0 mx-0 mb-0"
     v-show="isActive"
   >
-    <!-- title -->
-    <b-row align-v="center" class="w-100 mx-0 mt-2 p-0 text-center">
-      <template v-if="enableModal">
-        <b-col>
-          <b-button
-            :style="cardHeaderStyle"
-            class="text-center"
-            block
-            squared
-            v-b-modal="accomplishmentModalId"
-          >
-            <h5 class="my-auto card-header-title">
-              {{ accomplishment.label }}
-            </h5>
-          </b-button>
-        </b-col>
-      </template>
-      <template v-else>
-        <b-col>
-          <h5 :style="cardHeaderStyle" class="p-2 text-center card-header-title">
-            {{ accomplishment.label }}
-          </h5>
-        </b-col>
-      </template>
-
-      <!-- Equal-width columns that span multiple lines: https://bootstrap-vue.org/docs/components/layout#comp-ref-b-col -->
-      <div class="w-100"></div>
-
-      <!-- accomplishment list item information: only display points -->
-      <b-col class="d-flex flex-column justify-content-center align-items-center col-12 m-0 p-2">
-        <p>{{ accomplishment.victoryPoints }} Points</p>
-      </b-col>
-      <div class="w-100"></div>
-      <!-- cost -->
-      <b-col
-        class="d-flex flex-wrap w-100 m-0 pt-1 justify-content-center px-4 py-2"
-        style="transition: all 0.15s ease-in-out"
+    <div class="accomplishment-body p-2">
+      <b-button
+        v-if="enableModal"
+        v-b-modal="accomplishmentModalId"
+        :style="cardHeaderStyle"
+        :class="{ 'discarded-title': !showCard && type === isDiscardType }"
+        class="card-header-title text-center"
+        block
+        squared
       >
-        <div
-          :class="investment.available ? '' : 'unattainable-resource'"
-          class="cost justify-content-center align-items-center"
-          v-for="investment in costToPurchase"
-          :key="investment.name"
-        >
-          <img :src="$getAssetUrl(`icons/${investment.influence}.svg`)" alt="Investment" />
-        </div>
-      </b-col>
-
-      <div class="w-100"></div>
-
-      <!-- in purchase phase, allow purchase if sufficient resources -->
-      <b-col
-        class="w-100 m-0 p-3 justify-content-center"
-        v-if="type === isPurchaseType && showCard"
-        style="transition: all 0.15s ease-in-out"
+        {{ accomplishment.label }}
+      </b-button>
+      <h3
+        v-else
+        :style="cardHeaderStyle"
+        :class="{ 'discarded-title': !showCard && type === isDiscardType }"
+        class="card-header-title text-center mb-0 p-1"
       >
+        {{ accomplishment.label }}
+      </h3>
+
+      <div class="accomplishment-details">
+        <p class="mb-0">{{ accomplishment.victoryPoints }} points</p>
+        <AccomplishmentCosts v-if="costToPurchase.length" :costs="costToPurchase" />
+      </div>
+
+      <div v-if="type !== isDefaultType" class="accomplishment-action mt-2">
         <b-button
+          v-if="type === isPurchaseType"
           variant="success"
           squared
-          size="lg"
-          :disabled="!canPurchase || playerReady"
+          block
+          :class="{ invisible: !showCard }"
+          :disabled="!showCard || !canPurchase || playerReady"
           @click="purchase"
         >
           Purchase Accomplishment
         </b-button>
-      </b-col>
-
-      <!-- in discard phase, allow discard -->
-      <b-col
-        class="w-100 m-0 p-3 justify-content-center"
-        style="transition: all 0.15s ease-in-out"
-        v-else-if="type === isDiscardType && showCard"
-      >
         <b-button
+          v-else-if="isEffortsWasted"
           variant="outline-danger"
           squared
-          size="lg"
-          v-if="isEffortsWasted"
-          :disabled="playerReady"
+          block
+          :class="{ invisible: !showCard }"
+          :disabled="!showCard || playerReady"
           @click="discardPurchasedAccomplishment"
         >
           Discard Purchased Accomplishment
         </b-button>
-
         <b-button
+          v-else
           variant="danger"
           squared
-          size="lg"
-          v-else
-          :disabled="playerReady"
+          block
+          :class="{ invisible: !showCard }"
+          :disabled="!showCard || playerReady"
           @click="discard"
         >
           Discard Accomplishment
         </b-button>
-      </b-col>
-
-      <!-- display status of card after it has been purchased or discarded -->
-      <b-col class="w-100 m-0 p-3 text-center" style="transition: all 0.15s ease-in-out" v-else>
-        <h4 id="card-status-discarded" v-if="type === isDiscardType">Accomplishment Discarded</h4>
-        <h4 id="card-status-purchased" v-else-if="type === isPurchaseType">
-          Accomplishment Purchased
-        </h4>
-      </b-col>
-    </b-row>
+        <p class="accomplishment-status mb-0" role="status">
+          <template v-if="!showCard">
+            {{ type === isDiscardType ? "Discarded" : "Purchased" }}
+          </template>
+        </p>
+      </div>
+    </div>
     <template v-if="enableModal">
       <b-modal
         :id="accomplishmentModalId"
+        :title="accomplishment.label"
         centered
+        scrollable
         no-stacking
-        hide-header
         hide-footer
+        header-bg-variant="primary"
+        header-class="py-2 px-3"
+        body-class="p-2 p-sm-3"
         body-bg-variant="dark"
-        size="lg"
       >
         <AccomplishmentModal
           :modalData="accomplishment"
           :costToPurchase="costToPurchase"
-          :canPurchase="canPurchase"
         ></AccomplishmentModal>
       </b-modal>
     </template>
@@ -132,10 +97,9 @@
 
 <script lang="ts">
 import { Component, Inject, Prop, Vue, Watch } from "vue-property-decorator";
-import { AccomplishmentCardType } from "@port-of-mars/client/types/cards";
+import { AccomplishmentCardType, AccomplishmentCost } from "@port-of-mars/client/types/cards";
 import {
   AccomplishmentData,
-  Investment,
   InvestmentData,
   INVESTMENTS,
   Resource,
@@ -144,10 +108,11 @@ import {
 import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 import { canPurchaseAccomplishment } from "@port-of-mars/shared/validation";
 import AccomplishmentModal from "@port-of-mars/client/components/game/modals/AccomplishmentModal.vue";
-import * as _ from "lodash";
+import AccomplishmentCosts from "./AccomplishmentCosts.vue";
 
 @Component({
   components: {
+    AccomplishmentCosts,
     AccomplishmentModal,
   },
 })
@@ -182,21 +147,22 @@ export default class AccomplishmentCard extends Vue {
   showCard!: boolean;
 
   @Prop({ default: false })
-  showDescription!: boolean;
-
-  @Prop({ default: false })
   enableModal!: boolean;
 
-  // set when showCard changes
-  isActive: boolean = true;
+  isActive = true;
+  private hideTimer?: ReturnType<typeof setTimeout>;
 
-  // hide card if showCard value changes upon purchase or discard
   @Watch("showCard", { immediate: true })
   shouldShowCard(showCard: boolean): void {
+    clearTimeout(this.hideTimer);
+    this.isActive = true;
     if (!showCard) {
-      // if Accomplishment status changes, remove card
-      setTimeout(() => (this.isActive = false), 5000);
+      this.hideTimer = setTimeout(() => (this.isActive = false), 5000);
     }
+  }
+
+  beforeUnmount() {
+    clearTimeout(this.hideTimer);
   }
 
   get accomplishmentModalId() {
@@ -234,44 +200,25 @@ export default class AccomplishmentCard extends Vue {
     return this.$tstore.getters.player.inventory;
   }
 
-  /**
-   * Map cost of accomplishments to available influences in local player's inventory.
-   * */
-  get costToPurchase(): { influence: Investment; available: boolean }[] {
-    // local player's inventory - defines inventory numerically
-    // e.g. { culture: 3, science: 0, finance: 0, legacy: 0, govt: 0 }
+  get costToPurchase(): AccomplishmentCost[] {
     const inventory = this.playerInventory;
 
-    // accomplishment cost as an array (e.g. [culture, culture, culture]
-    const costs = INVESTMENTS.filter(
-      // this.accomplishment generates cost of accomplishment
-      // e.g. cost = { ..., culture: 3, science: 0, finance: 0, legacy: 0, govt: 0 }
-      influence => this.accomplishment[influence] != 0
-    ).flatMap(influence =>
-      // accomplishment cost formatted as : [ culture, culture, culture]
-      _.fill(Array(Math.abs(this.accomplishment[influence])), influence)
-    );
+    return INVESTMENTS.flatMap(influence => {
+      const required = Math.abs(this.accomplishment[influence]);
+      if (!required) return [];
 
-    // console.log("costs: ", costs);
-    // console.log("accomplishment: ", this.accomplishment);
-
-    // create data structure to map accomplishment cost to local player's available influences in their inventory
-    const costMap: { influence: Investment; available: boolean }[] = [];
-    for (const influence of costs) {
-      costMap.push({
-        influence,
-        available: this.isInfluenceAvailable(influence, inventory),
-      });
-    }
-
-    // return cost map
-    return costMap;
+      const available =
+        influence === "systemHealth"
+          ? required
+          : Math.max(0, Math.min(required, inventory[influence]));
+      return [{ influence, required, available }];
+    });
   }
 
   // local player's inventory
   get playerInventory() {
-    const pendingInventory = _.cloneDeep(this.pendingInvestments);
-    const inventory = _.cloneDeep(this.inventory);
+    const pendingInventory = { ...this.pendingInvestments };
+    const inventory = this.inventory;
 
     Object.keys(inventory).forEach(resource => {
       inventory[resource as Resource] += pendingInventory[resource as Resource];
@@ -288,31 +235,14 @@ export default class AccomplishmentCard extends Vue {
     return canPurchaseAccomplishment(accomplishment, inventory);
   }
 
-  get cardHeaderStyle(): string {
-    switch (this.type) {
-      case this.isPurchaseType:
-        if (this.showCard) {
-          return this.canPurchase
-            ? "backgroundColor: var(--light-accent); border: var(--light-accent)"
-            : "backgroundColor: var(--light-shade); border: var(--light-shade)";
-        } else {
-          return "backgroundColor: var(--green); border: var(--green)";
-        }
-      case this.isDiscardType:
-        if (this.showCard) {
-          return this.canPurchase
-            ? "backgroundColor: var(--light-accent); border: var(--light-accent)"
-            : "backgroundColor: var(--light-shade); border: var(--light-shade)";
-        } else {
-          return "backgroundColor: var(--red); border: var(--red)";
-        }
-      case this.isDefaultType:
-        return this.canPurchase
-          ? "backgroundColor: var(--light-accent); border: var(--light-accent)"
-          : "backgroundColor: var(--light-shade); border: var(--light-shade)";
-      default:
-        return "backgroundColor: var(--light-shade); border: var(--light-shade)";
+  get cardHeaderStyle(): { backgroundColor: string; borderColor: string } {
+    let color = this.canPurchase ? "var(--light-accent)" : "var(--light-shade)";
+    if (!this.showCard && this.type === this.isPurchaseType) {
+      color = "var(--green)";
+    } else if (!this.showCard && this.type === this.isDiscardType) {
+      color = "var(--red)";
     }
+    return { backgroundColor: color, borderColor: color };
   }
 
   get cardBorderStyle(): string {
@@ -342,27 +272,6 @@ export default class AccomplishmentCard extends Vue {
     }
   }
 
-  /**
-   * Determine if influence is available in local player's inventory
-   *
-   * FIXME: this should not mutate inventory
-   * @param influence
-   * @param inventory
-   */
-  isInfluenceAvailable(influence: Investment, inventory: ResourceAmountData): boolean {
-    if (influence === "systemHealth") {
-      return true;
-    }
-
-    // check science, govt, finance, legacy, culture
-    if (inventory[influence] > 0) {
-      inventory[influence]--;
-      return true;
-    }
-
-    return false;
-  }
-
   // purchase accomplishment
   purchase() {
     if (this.canPurchase) this.$emit("purchased", this.accomplishment);
@@ -381,7 +290,55 @@ export default class AccomplishmentCard extends Vue {
 
 <style lang="scss" scoped>
 @import "@port-of-mars/client/stylesheets/game/accomplishments/AccomplishmentCard.scss";
-p {
-  font-size: var(--font-med);
+
+.accomplishment-card {
+  min-width: 0;
+}
+
+.accomplishment-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.card-header-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.discarded-title {
+  color: var(--white) !important;
+}
+
+button.card-header-title {
+  padding: 0.375rem;
+}
+
+.accomplishment-action {
+  position: relative;
+}
+
+.accomplishment-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.accomplishment-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.375rem;
+  margin-bottom: auto;
+  padding-top: 0.375rem;
+  font-size: 0.8125rem;
 }
 </style>

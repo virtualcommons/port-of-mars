@@ -1,34 +1,20 @@
 <template>
-  <b-container class="h-100 p-0 m-0 bg" fluid>
-    <b-row no-gutters class="h-100 w-100">
-      <!-- admin sidebar -->
-      <b-nav
-        pills
-        class="sidebar"
-        vertical
-        style="display: block; position: fixed; width: 100%; max-width: 145px"
-      >
-        <b-nav-item class="nav-link" active-class="active" to="/admin/overview">
-          Overview
-        </b-nav-item>
-        <b-nav-item class="nav-link" active-class="active" to="/admin/games"> Games </b-nav-item>
-        <b-nav-item class="nav-link" active-class="active" to="/admin/rooms"> Activity </b-nav-item>
-        <b-nav-item class="nav-link" active-class="active" to="/admin/reports">
-          Reports
-        </b-nav-item>
-        <b-nav-item class="nav-link" active-class="active" to="/admin/settings">
-          Settings
-        </b-nav-item>
-        <b-nav-item class="nav-link" active-class="active" to="/admin/studies">
-          Studies
-        </b-nav-item>
-      </b-nav>
-      <router-view
-        class="h-100 backdrop"
-        style="position: relative; margin-left: 145px !important"
-      ></router-view>
-    </b-row>
-  </b-container>
+  <div class="admin-layout">
+    <!-- admin sidebar -->
+    <b-nav pills class="sidebar" aria-label="Admin navigation">
+      <b-nav-item class="nav-link" active-class="active" to="/admin/overview">
+        Overview
+      </b-nav-item>
+      <b-nav-item class="nav-link" active-class="active" to="/admin/games"> Games </b-nav-item>
+      <b-nav-item class="nav-link" active-class="active" to="/admin/rooms"> Activity </b-nav-item>
+      <b-nav-item class="nav-link" active-class="active" to="/admin/reports"> Reports </b-nav-item>
+      <b-nav-item class="nav-link" active-class="active" to="/admin/settings">
+        Settings
+      </b-nav-item>
+      <b-nav-item class="nav-link" active-class="active" to="/admin/studies"> Studies </b-nav-item>
+    </b-nav>
+    <router-view class="admin-content backdrop" />
+  </div>
 </template>
 
 <script lang="ts">
@@ -39,23 +25,32 @@ export default class Admin extends Vue {}
 </script>
 
 <style lang="scss" scoped>
-.overflow-auto {
-  overflow: auto;
+.admin-layout {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
 }
 
-.sidebar-wrapper {
-  background-color: $dark;
-  padding-right: 0;
+.admin-content {
+  min-width: 0;
 }
 
 .sidebar {
-  border: none;
+  align-content: start;
+  padding: 0.5rem;
+
   .nav-link {
-    color: #918d8d;
-    &.active {
-      background-color: $primary;
-      color: #fff;
-    }
+    color: var(--light-shade);
+  }
+}
+
+@media (min-width: 768px) {
+  .admin-layout {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+
+  .sidebar {
+    flex-direction: column;
   }
 }
 </style>

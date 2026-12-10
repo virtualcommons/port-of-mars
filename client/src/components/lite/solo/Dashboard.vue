@@ -1,13 +1,13 @@
 <template>
-  <div class="d-flex flex-column p-2 h-100 overflow-hidden solo-game">
+  <div class="p-2 solo-game">
     <EventModal
       v-if="state.activeCardId >= 0"
       :event="activeCard"
       :visible="state.activeCardId >= 0"
       @continue="handleEventContinue"
     />
-    <div class="d-flex flex-row flex-grow-1 overflow-hidden">
-      <div class="d-flex flex-column flex-grow-1 overflow-auto">
+    <div class="lite-layout">
+      <div class="lite-main">
         <div
           v-if="state.treatmentParams.isLowResSystemHealth"
           class="d-flex flex-shrink-1 m-2 mt-3"
@@ -34,7 +34,7 @@
             variant="green"
           />
         </div>
-        <div class="d-flex flex-wrap flex-grow-1 flex-shrink-0 justify-content-center">
+        <div class="d-flex flex-wrap justify-content-center">
           <div
             v-if="!isProlificBaselineGame"
             class="status-panel cell-grow d-flex flex-column justify-content-center"
@@ -82,11 +82,8 @@
             </div>
           </div>
         </div>
-        <div
-          class="d-flex flex-md-row flex-column flex-grow-1 overflow-hidden mh-50"
-          style="min-height: 18rem"
-        >
-          <div class="cell-grow mw-50 d-flex flex-column">
+        <div class="lite-actions">
+          <div class="cell-grow d-flex flex-column">
             <div>
               <h4>Points</h4>
               <SegmentedBar
@@ -110,7 +107,7 @@
               />
             </div>
           </div>
-          <div class="cell-grow mw-50">
+          <div class="cell-grow">
             <Investment
               :state="state"
               v-model="pendingSystemHealthInvestment"
@@ -119,11 +116,7 @@
           </div>
         </div>
       </div>
-      <div
-        v-if="!isProlificBaselineGame"
-        class="cell-shrink mw-25"
-        style="min-width: 25%; padding: 0.5em"
-      >
+      <div v-if="!isProlificBaselineGame" class="cell-shrink lite-events">
         <h4>Events</h4>
         <Deck :events="state.visibleEventCards" @active-card-changed="handleActiveCardChange" />
       </div>
@@ -207,7 +200,7 @@ export default class Dashboard extends Vue {
   handleActiveCardChange(el: HTMLElement) {
     // scroll to the new cards in play for a round
     if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
+      el.scrollIntoView({ block: "nearest" });
     }
   }
 }

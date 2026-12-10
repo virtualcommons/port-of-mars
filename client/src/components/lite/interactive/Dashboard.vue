@@ -1,6 +1,6 @@
 <template>
-  <div class="d-flex flex-column p-2 h-100 overflow-hidden">
-    <div class="d-flex flex-row justify-content-between mx-3">
+  <div class="interactive-game p-2">
+    <div class="d-flex flex-wrap justify-content-around">
       <div v-for="(player, playerKey, index) in state.players" :key="playerKey">
         <OtherPlayers
           :index="index + 1"
@@ -10,8 +10,8 @@
       </div>
     </div>
 
-    <div class="d-flex flex-row flex-grow-1 overflow-hidden">
-      <div class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <div class="interactive-layout">
+      <div class="interactive-main">
         <div class="d-flex flex-shrink-1 m-2 mt-3">
           <SegmentedBar
             :min="0"
@@ -25,7 +25,7 @@
             :helpText="systemHealthHelpText"
           />
         </div>
-        <div class="d-flex flex-row align-items-center justify-content-between py-2">
+        <div class="interactive-status py-2">
           <div class="d-flex flex-column align-items-center mx-3">
             <h6 class="text-center">Round</h6>
             <div class="d-flex justify-content-center align-items-center">
@@ -80,13 +80,13 @@
           </div>
         </div>
 
-        <div class="d-flex flex-md-row flex-column flex-grow-1 overflow-hidden">
-          <div class="cell-shrink d-flex flex-column w-100 w-md-50">
+        <div class="interactive-actions">
+          <div class="interactive-action d-flex flex-column">
             <div
               class="flex-grow-1 d-flex flex-column justify-content-center align-items-center"
               style="min-width: 0"
             >
-              <div class="p-2 overflow-hidden">
+              <div class="p-2">
                 <transition
                   name="event-draw"
                   appear
@@ -191,7 +191,7 @@
             </div>
           </div>
 
-          <div class="cell-shrink d-flex flex-column w-100 w-md-50">
+          <div class="interactive-action d-flex flex-column">
             <div class="d-flex flex-column flex-grow-1 p-2">
               <div class="flex-grow-1">
                 <Investment
@@ -209,7 +209,7 @@
         </div>
       </div>
 
-      <div class="cell-shrink mw-25" style="min-width: 25%">
+      <div class="interactive-chat">
         <LiteChat
           :messages="state.chatMessages"
           :chatEnabled="state.chatEnabled"
@@ -219,20 +219,27 @@
     </div>
     <div
       v-if="state.visibleEventCards.length > 0"
-      class="d-flex flex-row align-items-center cell-shrink"
+      class="d-flex flex-wrap align-items-center cell-shrink"
     >
       <h6 class="mx-2 mb-0">Events this round</h6>
-      <div class="d-flex flex-row align-items-stretch overflow-auto">
+      <div class="d-flex flex-wrap align-items-stretch">
         <div
           v-for="e in state.visibleEventCards"
           :key="e.deckCardId || e.id"
-          class="border d-flex align-items-center mr-2 px-2 py-1"
+          class="border d-flex align-items-center mr-2 mb-1 px-2 py-1"
           :class="e.expired ? 'border-0 text-muted' : 'border-primary text-primary'"
         >
-          <h6 class="mb-0 text-truncate" style="max-width: 11rem">
+          <h6 class="mb-0">
             {{ e.displayName }}
           </h6>
-          <b-icon-info-circle class="ml-2" :id="`event-popover-${e.deckCardId || e.id}`" />
+          <button
+            type="button"
+            class="event-help"
+            :id="`event-popover-${e.deckCardId || e.id}`"
+            :aria-label="`Details for ${e.displayName}`"
+          >
+            <b-icon-info-circle aria-hidden="true" />
+          </button>
           <b-popover
             :target="`event-popover-${e.deckCardId || e.id}`"
             triggers="hover focus"
@@ -449,6 +456,56 @@ export default class Dashboard extends Vue {
 </script>
 
 <style lang="scss" scoped>
+.interactive-layout,
+.interactive-actions,
+.interactive-status {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.interactive-status {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: center;
+  justify-items: center;
+}
+
+.interactive-main,
+.interactive-action,
+.interactive-chat {
+  min-width: 0;
+}
+
+.interactive-action,
+.interactive-chat {
+  padding: 0.5rem;
+  background: var(--light-shade-05);
+}
+
+.interactive-chat {
+  height: clamp(18rem, 55dvh, 30rem);
+}
+
+.event-help {
+  padding: 0.25rem;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .interactive-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 992px) {
+  .interactive-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(14rem, 1fr);
+  }
+}
+
 .event-timer .progress {
   background-color: transparent;
 }
@@ -469,5 +526,12 @@ export default class Dashboard extends Vue {
 .event-draw-leave-to {
   transform-origin: 50% 100%;
   transform: perspective(800px) rotateX(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-draw-enter-active,
+  .event-draw-leave-active {
+    transition: none;
+    transform: none;
+  }
 }
 </style>

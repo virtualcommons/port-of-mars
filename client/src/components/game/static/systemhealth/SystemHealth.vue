@@ -1,30 +1,18 @@
 <template>
-  <b-container fluid>
-    <b-row class="px-4 tour-system-health" align-v="center">
-      <h3 class="title mx-3 my-auto">
-        <b-img
-          v-bind="systemHealthIconProps"
-          :src="$getAssetUrl(`icons/systemHealth.svg`)"
-          rounded="circle"
-          left
-          class="mr-1 mt-2"
-          alt="System Health"
-        />
-        System Health
-      </h3>
-      <StatusBar class="statusbar" :setWidth="systemHealth" />
-      <h3 class="mx-2">
-        {{ systemHealth }}
-        <b-img
-          v-bind="systemHealthIconProps"
-          class="ml-2 mt-2"
-          :src="$getAssetUrl(`icons/systemHealth.svg`)"
-          right
-          alt="System Health Icon"
-        />
-      </h3>
-    </b-row>
-  </b-container>
+  <div class="tour-system-health health-strip">
+    <img :src="$getAssetUrl('icons/systemHealth.svg')" width="24" height="24" alt="" />
+    <h2 class="health-label mb-0">System Health</h2>
+    <StatusBar
+      role="meter"
+      aria-label="System Health"
+      :aria-valuenow="systemHealth"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      class="health-meter"
+      :setWidth="systemHealth"
+    />
+    <strong class="health-value">{{ systemHealth }}</strong>
+  </div>
 </template>
 
 <script lang="ts">
@@ -40,11 +28,29 @@ export default class SystemHealth extends Vue {
   get systemHealth() {
     return this.$tstore.state.systemHealth;
   }
-
-  get systemHealthIconProps() {
-    return {
-      height: 25,
-    };
-  }
 }
 </script>
+
+<style scoped>
+.health-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.health-label {
+  font-size: clamp(0.875rem, 2vw, 1.125rem);
+  white-space: nowrap;
+}
+
+.health-meter {
+  flex: 1;
+  min-width: 0;
+}
+
+.health-value {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+</style>
