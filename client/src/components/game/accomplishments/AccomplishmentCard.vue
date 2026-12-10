@@ -102,8 +102,8 @@ import {
   AccomplishmentData,
   InvestmentData,
   INVESTMENTS,
-  Resource,
   ResourceAmountData,
+  RESOURCES,
 } from "@port-of-mars/shared/types";
 import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 import { canPurchaseAccomplishment } from "@port-of-mars/shared/validation";
@@ -215,15 +215,12 @@ export default class AccomplishmentCard extends Vue {
     });
   }
 
-  // local player's inventory
-  get playerInventory() {
-    const pendingInventory = { ...this.pendingInvestments };
-    const inventory = this.inventory;
-
-    Object.keys(inventory).forEach(resource => {
-      inventory[resource as Resource] += pendingInventory[resource as Resource];
-    });
-
+  // Preview the inventory after pending investments are applied.
+  get playerInventory(): ResourceAmountData {
+    const inventory = { ...this.inventory };
+    for (const resource of RESOURCES) {
+      inventory[resource] += this.pendingInvestments[resource];
+    }
     return inventory;
   }
 
