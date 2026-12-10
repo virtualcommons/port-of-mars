@@ -30,8 +30,18 @@ services:
         condition: service_healthy
     volumes:
       - ./docker/dump:/dump
-      - ./keys/.pgpass:/run/secrets/pgpass:ro
-      - ./keys/settings.json:/run/secrets/settings.json:ro
+      - type: bind
+        source: ${POM_SECRETS_ROOT:-./docker/secrets}/.pgpass
+        target: /run/secrets/pgpass
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./docker/config/settings.json
+        target: /run/secrets/settings.json
+        read_only: true
+        bind:
+          create_host_path: false
       - ./scripts:/scripts:ro
   redis:
     image: redis:7
@@ -51,6 +61,9 @@ services:
     image: postgres:15-bookworm
     secrets:
       - pom_db_password
+    # Make a secret source change part of the service configuration for recreation.
+    labels:
+      org.portofmars.secrets-root: ${POM_SECRETS_ROOT:-./docker/secrets}
     restart: unless-stopped
     logging: *logging
     environment:
@@ -63,12 +76,12 @@ services:
 
 secrets:
   pom_db_password:
-    file: ./keys/pom_db_password
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/pom_db_password
   mail_api_key:
-    file: ./keys/mail_api_key
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/mail_api_key
   secret_key:
-    file: ./keys/secret_key
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/secret_key
   google_client_secret:
-    file: ./keys/google_client_secret
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/google_client_secret
   facebook_client_secret:
-    file: ./keys/facebook_client_secret
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/facebook_client_secret

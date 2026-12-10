@@ -29,6 +29,16 @@ Use `docker compose logs -f client server` to follow application logs and `docke
 
 If you find any errors in this documentation please [let us know!](https://github.com/virtualcommons/port-of-mars/issues/new)
 
+### Deployment secrets
+
+Compose reads host credentials from `docker/secrets/` and mounts them under `/run/secrets/`. Set `POM_SECRETS_ROOT` in `config.mk` to use a dedicated directory elsewhere under `docker/` or an absolute path outside the checkout. Run Make as the deployment user who owns the secret files and whose UID the server container runs as. `make secrets` sets the directory to `0700` and the credential files to `0600`.
+
+Keep OAuth client IDs in `.env`. Put the Google and Facebook client secrets in `google_client_secret` and `facebook_client_secret`, and the Mailgun key in `mail_api_key` under the secrets directory. `make secrets` creates empty files for these provider credentials on fresh installs. Deployment settings live in `docker/config/settings.json`.
+
+On an existing host with `keys/`, run `make migrate-secrets` from the project root before deploying the updated Compose configuration. The target moves the credential files, including `.pgpass`, and moves `settings.json` separately. It stops if a destination already exists and leaves unrelated files in the legacy directory. Run `make deploy` afterward so Compose recreates containers with the new mounts. In development, this also runs the usual database bootstrap.
+
+`make backup` saves the database dump, `settings.json`, and any files in `docker/dump/`. Keep `.env`, `config.mk`, and credentials in a separate protected recovery location. Older backup directories may still contain credential copies.
+
 ## Contributors
 
 Thanks to all the contributors to this project! [emoji key](https://allcontributors.org/docs/en/emoji-key)
