@@ -54,7 +54,7 @@
               <b class="highlighted-number">{{ averageContribution }} System Health</b>
             </li>
             <li v-if="systemHealthAccomplishmentPurchasesCost < 0">
-              Purchased Accomplishments last round cost:
+              Accomplishments acquired last round cost:
               <b class="highlighted-number"
                 >{{ systemHealthAccomplishmentPurchasesCost }} System Health</b
               >.
@@ -181,7 +181,7 @@ export default class NewRound extends Vue {
 
   get purchaseFields() {
     return [
-      { key: "name", label: "Purchased Accomplishment" },
+      { key: "name", label: "Acquired Accomplishment" },
       { key: "victoryPoints" },
       { key: "systemHealthModification", label: "System Health" },
     ];

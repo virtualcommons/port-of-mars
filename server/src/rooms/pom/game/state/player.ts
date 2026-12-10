@@ -297,7 +297,7 @@ export class Player
     if (accomplishment.systemHealth !== 0) {
       this.systemHealthChanges.addPurchase(
         new PurchasedSystemHealth({
-          description: `Purchase: ${accomplishment.label}`,
+          description: `Acquired: ${accomplishment.label}`,
           systemHealth: accomplishment.systemHealth,
         })
       );

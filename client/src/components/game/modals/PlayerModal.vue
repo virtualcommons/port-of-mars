@@ -33,20 +33,21 @@
             :variant="accomplishmentType === 'purchased' ? 'light' : 'outline-light'"
             @click="accomplishmentType = 'purchased'"
           >
-            Purchased
+            Acquired
           </b-button>
         </b-button-group>
         <p v-if="!canViewPrivateInfo && accomplishmentType === 'purchasable'" class="mb-0">
           Available accomplishments are private.
         </p>
         <p v-else-if="!accomplishmentCards.length" class="mb-0">
-          No {{ accomplishmentType === "purchasable" ? "available" : "purchased" }} accomplishments.
+          No {{ accomplishmentType === "purchasable" ? "available" : "acquired" }} accomplishments.
         </p>
         <div v-else class="dossier-cards">
           <AccomplishmentCard
             v-for="accomplishment in accomplishmentCards"
             :key="accomplishment.id"
             :accomplishment="accomplishment"
+            :acquired="accomplishmentType === 'purchased'"
           />
         </div>
       </section>

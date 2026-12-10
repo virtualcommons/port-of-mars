@@ -24,7 +24,7 @@
               class="mb-0 mx-2 mt-2 text-uppercase"
               style="color: var(--light-accent); font-weight: bold"
             >
-              {{ log.category }}
+              {{ categoryLabel(log.category) }}
             </p>
             <!-- message -->
             <p class="mx-2" style="overflow-wrap: anywhere">{{ log.content }}</p>
@@ -46,6 +46,7 @@
 
 <script lang="ts">
 import { Vue, Prop, Component } from "vue-property-decorator";
+import { MarsLogCategory } from "@port-of-mars/shared/types";
 import _ from "lodash";
 
 @Component({
@@ -72,6 +73,12 @@ export default class MarsLog extends Vue {
 
   get categoryColorMap() {
     return this.$store.getters.categoryColorMap;
+  }
+
+  categoryLabel(category: string): string {
+    return category === MarsLogCategory.purchaseAccomplishment
+      ? "Accomplishment acquired"
+      : category;
   }
 
   logTime(timestamp: number) {

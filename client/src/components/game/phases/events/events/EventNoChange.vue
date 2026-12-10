@@ -23,7 +23,7 @@ export default class EventNoChange extends Vue {
       case "DISABLE_CHAT":
         return "This event requires no interaction.";
       case "EFFORTS_WASTED_NO_ACCOMPLISHMENTS":
-        return "No Purchased Accomplishments. Select 'Continue' to proceed.";
+        return "No acquired accomplishments. Select 'Continue' to proceed.";
       default:
         return "This event requires no interaction.";
     }

@@ -3,9 +3,9 @@
     <div>
       <p>
         Each round of a game consists of multiple phases for investing, trading with other players,
-        purchasing accomplishments, and reacting to Mars Events. Your goal is to score victory
-        points through accomplishments, while maintaining the vital infrastructure keeping the
-        community alive by investing in system health.
+        acquiring accomplishments, and reacting to Mars Events. Your goal is to score victory points
+        through accomplishments, while maintaining the vital infrastructure keeping the community
+        alive by investing in system health.
       </p>
 
       <p class="mb-0">

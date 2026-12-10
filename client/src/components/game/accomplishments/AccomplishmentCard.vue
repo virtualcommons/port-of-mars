@@ -1,48 +1,44 @@
 <template>
   <b-container
     fluid
-    :style="cardBorderStyle"
-    style="background-color: var(--dark-shade)"
     class="accomplishment-card p-0 mx-0 mb-0"
+    :class="{ 'can-acquire': canAcquire, 'is-acquired': isAcquired, 'is-discarded': isDiscarded }"
     v-show="isActive"
   >
     <div class="accomplishment-body p-2">
       <b-button
         v-if="enableModal"
         v-b-modal="accomplishmentModalId"
-        :style="cardHeaderStyle"
-        :class="{ 'discarded-title': !showCard && type === isDiscardType }"
         class="card-header-title text-center"
         block
         squared
       >
         {{ accomplishment.label }}
       </b-button>
-      <h3
-        v-else
-        :style="cardHeaderStyle"
-        :class="{ 'discarded-title': !showCard && type === isDiscardType }"
-        class="card-header-title text-center mb-0 p-1"
-      >
+      <h3 v-else class="card-header-title text-center mb-0 p-1">
         {{ accomplishment.label }}
       </h3>
 
       <div class="accomplishment-details">
         <p class="mb-0">{{ accomplishment.victoryPoints }} points</p>
         <AccomplishmentCosts v-if="costToPurchase.length" :costs="costToPurchase" />
+        <p v-if="canAcquire || (showCard && isAcquired)" class="accomplishment-state mb-0">
+          <span v-if="canAcquire">Can acquire</span>
+          <span v-else><b-icon-check aria-hidden="true" /> Acquired</span>
+        </p>
       </div>
 
       <div v-if="type !== isDefaultType" class="accomplishment-action mt-2">
         <b-button
           v-if="type === isPurchaseType"
-          variant="success"
+          variant="outline-light"
           squared
           block
           :class="{ invisible: !showCard }"
           :disabled="!showCard || !canPurchase || playerReady"
           @click="purchase"
         >
-          Purchase Accomplishment
+          Acquire accomplishment
         </b-button>
         <b-button
           v-else-if="isEffortsWasted"
@@ -53,7 +49,7 @@
           :disabled="!showCard || playerReady"
           @click="discardPurchasedAccomplishment"
         >
-          Discard Purchased Accomplishment
+          Discard acquired accomplishment
         </b-button>
         <b-button
           v-else
@@ -67,9 +63,10 @@
           Discard Accomplishment
         </b-button>
         <p class="accomplishment-status mb-0" role="status">
-          <template v-if="!showCard">
-            {{ type === isDiscardType ? "Discarded" : "Purchased" }}
-          </template>
+          <span v-if="isDiscarded">Discarded</span>
+          <span v-else-if="!showCard && isAcquired"
+            ><b-icon-check aria-hidden="true" /> Acquired</span
+          >
         </p>
       </div>
     </div>
@@ -145,6 +142,9 @@ export default class AccomplishmentCard extends Vue {
   // else showCard = true
   @Prop({ default: true })
   showCard!: boolean;
+
+  @Prop({ type: Boolean, default: false })
+  acquired!: boolean;
 
   @Prop({ default: false })
   enableModal!: boolean;
@@ -232,41 +232,18 @@ export default class AccomplishmentCard extends Vue {
     return canPurchaseAccomplishment(accomplishment, inventory);
   }
 
-  get cardHeaderStyle(): { backgroundColor: string; borderColor: string } {
-    let color = this.canPurchase ? "var(--light-accent)" : "var(--light-shade)";
-    if (!this.showCard && this.type === this.isPurchaseType) {
-      color = "var(--green)";
-    } else if (!this.showCard && this.type === this.isDiscardType) {
-      color = "var(--red)";
-    }
-    return { backgroundColor: color, borderColor: color };
+  get canAcquire(): boolean {
+    return this.showCard && !this.acquired && this.type !== this.isDiscardType && this.canPurchase;
   }
 
-  get cardBorderStyle(): string {
-    switch (this.type) {
-      case this.isPurchaseType:
-        if (this.showCard) {
-          return this.canPurchase
-            ? "border:  0.125rem solid var(--light-accent)"
-            : "border:  0.125rem solid var(--light-shade)";
-        } else {
-          return "border:  0.125rem solid var(--green)";
-        }
-      case this.isDiscardType:
-        if (this.showCard) {
-          return this.canPurchase
-            ? "border:  0.125rem solid var(--light-accent)"
-            : "border:  0.125rem solid var(--light-shade)";
-        } else {
-          return "border:  0.125rem solid var(--red)";
-        }
-      case this.isDefaultType:
-        return this.canPurchase
-          ? "border:  0.125rem solid var(--light-accent)"
-          : "border:  0.125rem solid var(--light-shade)";
-      default:
-        return "border:  0.125rem solid var(--light-shade)";
-    }
+  get isAcquired(): boolean {
+    return (
+      !this.isDiscarded && (this.acquired || (!this.showCard && this.type === this.isPurchaseType))
+    );
+  }
+
+  get isDiscarded(): boolean {
+    return !this.showCard && this.type === this.isDiscardType;
   }
 
   // purchase accomplishment
@@ -290,6 +267,18 @@ export default class AccomplishmentCard extends Vue {
 
 .accomplishment-card {
   min-width: 0;
+  border: 0.125rem solid var(--light-shade);
+  background-color: var(--dark-shade);
+  color: var(--light-shade);
+}
+
+.accomplishment-card.can-acquire,
+.accomplishment-card.is-acquired {
+  border-color: var(--green);
+}
+
+.accomplishment-card.is-discarded {
+  border-color: var(--red);
 }
 
 .accomplishment-body {
@@ -299,13 +288,15 @@ export default class AccomplishmentCard extends Vue {
 }
 
 .card-header-title {
+  background-color: var(--light-shade);
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.discarded-title {
+.is-discarded .card-header-title {
+  background-color: var(--red);
   color: var(--white) !important;
 }
 
@@ -337,5 +328,10 @@ button.card-header-title {
   margin-bottom: auto;
   padding-top: 0.375rem;
   font-size: 0.8125rem;
+}
+
+.accomplishment-state {
+  flex-basis: 100%;
+  font-weight: 700;
 }
 </style>

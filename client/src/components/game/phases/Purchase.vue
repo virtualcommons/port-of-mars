@@ -10,14 +10,14 @@
 
     <!-- purchasable accomplishments -->
     <b-col cols="12" md="8" class="phase-panel px-1 tour-purchase">
-      <h2 class="phase-heading">Purchasable Accomplishments</h2>
+      <h2 class="phase-heading">Available Accomplishments</h2>
       <p v-if="sortedAccomplishments.length === 0" class="m-2">No accomplishments available.</p>
       <div v-else class="phase-card-list mt-2">
         <AccomplishmentCard
           v-for="accomplishment in sortedAccomplishments"
           :key="accomplishment.id"
           :accomplishment="accomplishment"
-          :showCard="wasPurchased(accomplishment.id)"
+          :showCard="isAvailable(accomplishment.id)"
           :enableModal="true"
           :type="cardType"
           @purchased="purchase(accomplishment)"
@@ -65,17 +65,9 @@ export default class Purchase extends Vue {
     return AccomplishmentCardType.purchase;
   }
 
-  /**
-   * Asynchronously change accomplishment status to purchased.
-   * @param id The ID number of an accomplishment.
-   * > Hide accomplishments on client side when status changes
-   * > Filter accomplishments by ID - if ID is not in the array, card has been purchased
-   */
-  wasPurchased(id: number): boolean {
-    return Boolean(
-      (this.$tstore.getters.player.accomplishments.purchasable as Array<AccomplishmentData>)
-        .slice()
-        .filter(accomplishment => accomplishment.id == id).length > 0
+  isAvailable(id: number): boolean {
+    return this.$tstore.getters.player.accomplishments.purchasable.some(
+      accomplishment => accomplishment.id === id
     );
   }
 

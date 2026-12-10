@@ -36,18 +36,76 @@ describe("AccomplishmentCard", () => {
     try {
       const cost = card.get(".accomplishment-cost .cost");
       expect(cost.attributes("title")).toBe("2 Science required, 1 available");
+      expect(card.find(".can-acquire").exists()).toBe(false);
 
       player.pendingInvestments.science = 1;
       await nextTick();
       expect(player.inventory.science).toBe(1);
       expect(cost.attributes("title")).toBe("2 Science required");
+      expect(card.get(".can-acquire .accomplishment-state").text()).toBe("Can acquire");
 
       player.pendingInvestments.science = 0;
       await nextTick();
       expect(player.inventory.science).toBe(1);
       expect(cost.attributes("title")).toBe("2 Science required, 1 available");
+      expect(card.find(".can-acquire").exists()).toBe(false);
     } finally {
       card.unmount();
+    }
+  });
+
+  it("shows a checkmark and an acquired confirmation when the acquisition completes", async () => {
+    vi.useFakeTimers();
+    const accomplishment: AccomplishmentData = {
+      ...defaultPendingInvestment(),
+      id: 1,
+      role: "Curator",
+      label: "Archive the Settlement",
+      flavorText: "",
+      victoryPoints: 4,
+      effect: "",
+    };
+    const fixture = defineComponent({
+      props: { showCard: { type: Boolean, default: true } },
+      setup(props) {
+        return () =>
+          h(AccomplishmentCard, {
+            accomplishment,
+            type: AccomplishmentCardType.purchase,
+            showCard: props.showCard,
+          });
+      },
+    });
+    const card = mount(fixture, {
+      global: {
+        renderStubDefaultSlot: true,
+        provide: { api: {} },
+        mocks: {
+          $tstore: {
+            getters: {
+              player: {
+                inventory: defaultInventory(),
+                pendingInvestments: defaultPendingInvestment(),
+              },
+            },
+          },
+        },
+        stubs: ["BContainer", "BButton", "BIconCheck"],
+      },
+    });
+    try {
+      expect(card.get(".accomplishment-action b-button-stub").text()).toBe(
+        "Acquire accomplishment"
+      );
+      await card.setProps({ showCard: false });
+
+      const status = card.get(".is-acquired [role=status]");
+      expect(status.text()).toBe("Acquired");
+      expect(status.get("b-icon-check-stub").attributes("aria-hidden")).toBe("true");
+      expect(card.find(".can-acquire").exists()).toBe(false);
+    } finally {
+      card.unmount();
+      vi.useRealTimers();
     }
   });
 

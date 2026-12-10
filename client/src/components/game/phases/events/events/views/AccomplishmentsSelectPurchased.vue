@@ -10,7 +10,7 @@
             <i>{{ marsEvent.flavorText }}</i>
           </p>
           <p v-if="!completed">
-            <strong>Discard one Accomplishment that you have already purchased.</strong>
+            <strong>Discard one Accomplishment that you have already acquired.</strong>
           </p>
           <p v-else>
             <strong>You chose to discard:</strong>
@@ -24,6 +24,7 @@
               v-for="accomplishment in purchasedAccomplishments"
               :key="accomplishment.id"
               :accomplishment="accomplishment"
+              acquired
               :type="cardType"
               @discardPurchased="stageDiscard(accomplishment)"
             ></AccomplishmentCard>
@@ -33,6 +34,7 @@
           <div class="h-100 w-100 p-2 scrollable">
             <AccomplishmentCard
               :accomplishment="selectedPurchasedAccomplishment"
+              acquired
             ></AccomplishmentCard>
           </div>
         </b-col>
