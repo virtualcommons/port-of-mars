@@ -7,7 +7,7 @@
       @continue="handleEventContinue"
     />
     <div class="d-flex flex-row flex-grow-1 overflow-hidden">
-      <div class="d-flex flex-column flex-grow-1 overflow-hidden">
+      <div class="d-flex flex-column flex-grow-1 overflow-auto">
         <div
           v-if="state.treatmentParams.isLowResSystemHealth"
           class="d-flex flex-shrink-1 m-2 mt-3"
@@ -34,10 +34,11 @@
             variant="green"
           />
         </div>
-        <div
-          class="d-flex flex-md-row flex-column flex-grow-1 overflow-hidden mh-50 justify-content-center"
-        >
-          <div v-if="!isProlificBaselineGame" class="cell-grow mw-35">
+        <div class="d-flex flex-wrap flex-grow-1 flex-shrink-0 justify-content-center">
+          <div
+            v-if="!isProlificBaselineGame"
+            class="status-panel cell-grow d-flex flex-column justify-content-center"
+          >
             <div class="p-2">
               <ThresholdInfo
                 v-if="state.treatmentParams.thresholdInformation !== 'unknown'"
@@ -52,7 +53,7 @@
               </div>
             </div>
           </div>
-          <div class="cell-grow mw-35 d-flex flex-column justify-content-center">
+          <div class="status-panel cell-grow d-flex flex-column justify-content-center">
             <h4 class="text-center">
               {{ state.isRoundTransitioning ? "New round in" : "Time Remaining" }}
             </h4>
@@ -62,11 +63,11 @@
           </div>
           <div
             v-if="state.isRoundTransitioning"
-            class="cell-grow mw-25 d-flex flex-column justify-content-center"
+            class="status-panel health-gained-panel cell-grow d-flex flex-column justify-content-center"
           >
             <HealthGained :systemHealthGained="systemHealthGained" :pointsGained="pointsGained" />
           </div>
-          <div v-else class="cell-grow mw-25 d-flex flex-column justify-content-center">
+          <div v-else class="status-panel cell-grow d-flex flex-column justify-content-center">
             <div>
               <h4 class="text-center">Round</h4>
             </div>
@@ -212,4 +213,13 @@ export default class Dashboard extends Vue {
 }
 </script>
 
-<style lang="scss"></style>
+<style scoped>
+.status-panel {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.health-gained-panel {
+  min-height: 10rem;
+}
+</style>

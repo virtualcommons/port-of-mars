@@ -3,14 +3,16 @@
     <div class="d-flex px-3">
       <VFDNumberDisplay
         :digits="2"
-        :value="showBlank ? '!!' : minutesRemaining"
+        :value="minutesRemaining"
+        :blank="showBlank"
         variant="red"
         :size="size"
       />
       <p :style="`font-size: ${size}rem`" class="vfd-text-glow vfd-red">:</p>
       <VFDNumberDisplay
         :digits="2"
-        :value="showBlank ? '!!' : secondsRemaining"
+        :value="secondsRemaining"
+        :blank="showBlank"
         :padZeros="true"
         variant="red"
         :size="size"

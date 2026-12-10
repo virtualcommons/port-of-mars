@@ -1,15 +1,11 @@
 <!-- vacuum fluorescent display style numbers -->
 <template>
-  <div class="d-flex align-items-center position-relative">
-    <div class="vfd-text-underlay" :style="textStyle">
+  <div class="vfd-number-display" :style="{ fontSize: `${size}rem` }">
+    <div class="vfd-text-underlay" aria-hidden="true">
       {{ underlay }}
     </div>
-    <div
-      class="vfd-text-glow d-flex justify-content-end"
-      :class="`vfd-${variant}`"
-      :style="textStyle"
-    >
-      {{ numberDisplay }}
+    <div class="vfd-text-glow" :class="`vfd-${variant}`">
+      {{ blank ? "" : numberDisplay }}
     </div>
   </div>
 </template>
@@ -22,16 +18,27 @@ const props = withDefaults(
     value?: number | string;
     digits?: number;
     padZeros?: boolean;
+    blank?: boolean;
     size?: number | string;
     variant?: "green" | "blue" | "red" | "yellow";
   }>(),
   { value: 0, padZeros: false, size: 3, variant: "green" }
 );
 
-// The display font renders "!" as a blank.
-const numberDisplay = computed(() =>
-  props.value.toString().padStart(props.digits ?? 0, props.padZeros ? "0" : "!")
-);
+const numberDisplay = computed(() => {
+  const value = props.value.toString();
+  return props.padZeros ? value.padStart(props.digits ?? 0, "0") : value;
+});
 const underlay = computed(() => "8".repeat(props.digits || numberDisplay.value.length));
-const textStyle = computed(() => `font-size: ${props.size}rem;`);
 </script>
+
+<style scoped>
+.vfd-number-display {
+  display: grid;
+}
+
+.vfd-text-underlay,
+.vfd-text-glow {
+  grid-area: 1 / 1;
+}
+</style>
