@@ -102,7 +102,11 @@ build: docker-compose.yml
 	docker compose build --pull
 
 .PHONY: deploy
+ifeq ($(DEPLOY_ENVIRONMENT),dev)
+deploy: initialize
+else
 deploy: build
+endif
 	docker compose up -d --wait --wait-timeout 120
 
 .PHONY: buildprod
@@ -112,7 +116,7 @@ buildprod: docker-compose.yml
 
 .PHONY: initialize
 initialize: build
-	docker compose run --rm server npm run initdb
+	docker compose run --rm -T server npm run $(if $(filter dev,$(DEPLOY_ENVIRONMENT)),initdb,initdb:prod)
 
 .PHONY: test-setup
 test-setup: docker-compose.yml

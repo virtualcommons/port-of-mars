@@ -21,7 +21,9 @@ These instructions are intended for Linux / MacOS (less tested on MacOS; please 
 
 https://github.com/virtualcommons/port-of-mars/wiki/Developer-Documentation
 
-Run `./configure dev` as the user who owns the checkout and its key files. For a new database, run `make initialize` once, then run `make deploy`. Source edits are visible in the running dev containers. Run `make deploy` after changing dependency manifests or build configuration so the images pick up those changes.
+Run `./configure dev` as the user who owns the checkout and its key files, then run `make deploy`. In development, deploy creates the application database when needed, runs pending migrations, and adds missing fixtures and the initial freeplay round. Repeat deploys preserve existing fixture rows and freeplay rounds. `make initialize` runs just the database setup after building the images.
+
+Source edits are visible in the running dev containers. Run `make deploy` after changing dependency manifests or build configuration so the images pick up those changes.
 
 Use `docker compose logs -f client server` to follow application logs and `docker compose exec server npm run sql` to open the PostgreSQL shell.
 
