@@ -304,7 +304,7 @@ export class AccountService extends BaseService {
     if (!validator.isUUID(registrationToken)) {
       throw new ServerError({
         code: 400,
-        message: `Invalid registration token ${registrationToken}`,
+        message: "Invalid registration token",
         displayMessage: `Sorry, your registration token does not appear to be valid. Please try to verify your account again and contact us if this continues.`,
       });
     }
@@ -312,17 +312,13 @@ export class AccountService extends BaseService {
       r = await this.em
         .getRepository(User)
         .update({ id: u.id, registrationToken }, { isVerified: true });
-    } catch (e) {
-      logger.fatal(
-        "error while updating user %s registration token %s",
-        u.username,
-        registrationToken
-      );
+    } catch {
+      logger.warn("Unable to update verification status for user ID %d", u.id);
       throw new ServerError({
         code: 400,
-        error: e as Error,
-        message: `Invalid user and registration token ${u.username}, ${registrationToken}`,
-        displayMessage: `Sorry, your registration token ${registrationToken} does not appear to be valid. Please try to verify your account again and contact us if this continues.`,
+        message: "Unable to update email verification status",
+        displayMessage:
+          "Your verification link could not be used. Please try again or contact support.",
       });
     }
     if (r.affected !== 1) {

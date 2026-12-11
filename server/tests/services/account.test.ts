@@ -93,7 +93,7 @@ describe("a potential user", () => {
 
     await expect(
       accountService.verifyUnregisteredUser(u, "invalid-registration-token")
-    ).rejects.toThrow(`Invalid registration token invalid-registration-token`);
+    ).rejects.toThrow(/^Invalid registration token$/);
 
     await accountService.verifyUnregisteredUser(u, u.registrationToken);
     u = await qr.manager.getRepository(User).findOneByOrFail({ username });

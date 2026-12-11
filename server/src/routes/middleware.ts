@@ -25,7 +25,7 @@ export function isAdminAuthenticated(req: Request, res: Response, next: NextFunc
     logger.trace("no user on the request, redirecting to login page");
     return res.status(401).json({ kind: "info", message: "Please sign in before continuing." });
   } else if (!(req.user as User).isAdmin) {
-    logger.warn("Non-admin user attempting to access admin section: %o", req.user);
+    logger.warn("Non-admin user ID %d attempted to access the admin section", (req.user as User).id);
     return res.status(403).json({
       kind: "info",
       message: "You do not appear to have access to this area. This has been logged.",

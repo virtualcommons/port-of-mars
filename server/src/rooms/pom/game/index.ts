@@ -78,8 +78,8 @@ function gameLoop(room: GameRoomType): void {
 }
 
 function prepareRequest(room: Room<GameState> & Game, r: Requests, client: Client): Command {
-  logger.trace("prepareRequest from %s: %o", client.id, r);
   const player = room.getPlayer(client);
+  logger.trace("Preparing game request %s for user ID %d", r.kind, client.auth.id);
   player.resetElapsed();
   switch (r.kind) {
     case "accept-trade-request":
@@ -212,7 +212,7 @@ export class GameRoom extends Room<GameState> implements Game {
     request: http.IncomingMessage
   ): Promise<User | boolean> {
     try {
-      logger.debug(`GameRoom.onAuth: checking client ${client.id} in ${this.roomId}`);
+      logger.debug("Checking game room authentication for room %s", this.roomId);
       const userId = (request as any).session.passport.user;
       const user = await getServices().account.findUserById(userId);
       if (user) {
@@ -275,7 +275,7 @@ export class GameRoom extends Room<GameState> implements Game {
   }
 
   onJoin(client: Client, options: any, auth: User): void {
-    logger.info(`client ${client.id} joined game ${this.roomId} ${auth}`);
+    logger.info("User ID %d joined game %s", auth.id, this.roomId);
     const player = this.getPlayer(client);
     this.safeSend(client, { kind: "set-player-role", role: player.role });
   }
