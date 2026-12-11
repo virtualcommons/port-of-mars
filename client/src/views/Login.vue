@@ -59,9 +59,6 @@
         <b-button block variant="white" size="lg" class="mb-3" :href="googleLoginUrl">
           <b-icon-google class="float-left" />Sign in with Google
         </b-button>
-        <b-button block variant="facebook" size="lg" class="mb-3" :href="facebookLoginUrl">
-          <b-icon-facebook class="float-left" />Sign in with Facebook
-        </b-button>
       </div>
     </div>
   </b-container>
@@ -94,10 +91,6 @@ export default class Login extends Vue {
 
   get googleLoginUrl() {
     return url("/auth/google");
-  }
-
-  get facebookLoginUrl() {
-    return url("/auth/facebook");
   }
 
   async devLogin(e: Event) {

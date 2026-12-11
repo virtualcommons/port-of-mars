@@ -18,7 +18,6 @@ services:
       - mail_api_key
       - secret_key
       - google_client_secret
-      - facebook_client_secret
     env_file:
       - .env
     environment:
@@ -83,5 +82,3 @@ secrets:
     file: ${POM_SECRETS_ROOT:-./docker/secrets}/secret_key
   google_client_secret:
     file: ${POM_SECRETS_ROOT:-./docker/secrets}/google_client_secret
-  facebook_client_secret:
-    file: ${POM_SECRETS_ROOT:-./docker/secrets}/facebook_client_secret

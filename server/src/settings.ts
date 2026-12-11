@@ -21,10 +21,6 @@ export interface AppSettings {
     clientId: string;
     clientSecret: string;
   };
-  facebookAuth: {
-    clientId: string;
-    clientSecret: string;
-  };
   supportEmail: string;
   isProduction: boolean;
 }
@@ -38,10 +34,6 @@ const dev: () => AppSettings = () => ({
   googleAuth: {
     clientId: process.env.GOOGLE_CLIENT_ID || "",
     clientSecret: readSecret("google_client_secret"),
-  },
-  facebookAuth: {
-    clientId: process.env.FACEBOOK_CLIENT_ID || "",
-    clientSecret: readSecret("facebook_client_secret"),
   },
   supportEmail: "portmars@asu.edu",
   isProduction: false,
