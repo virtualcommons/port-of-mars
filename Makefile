@@ -37,6 +37,10 @@ backup:
 restore:
 	sh deploy/scripts/database restore
 
+.PHONY: grant-db-access
+grant-db-access:
+	sh deploy/scripts/database grant-access
+
 .env: $(ENV_TEMPLATE)
 	if [ ! -f .env ];  then \
 		cp $(ENV_TEMPLATE) .env; \
@@ -76,20 +80,22 @@ buildprod: docker-compose.yml
 
 .PHONY: initialize
 initialize: build
-	docker compose run --rm -T server npm run $(if $(filter dev,$(DEPLOY_ENVIRONMENT)),initdb,initdb:prod)
+	sh deploy/scripts/database maintenance npm run $(if $(filter dev,$(DEPLOY_ENVIRONMENT)),initdb,initdb:prod)
+	@if [ -n "$$DB_ADMIN_USER" ]; then sh deploy/scripts/database grant-access; fi
 
 .PHONY: test-setup
 test-setup: docker-compose.yml
-	docker compose run --rm server bash -c "dropdb --if-exists -h ${DB_HOST} -U ${DB_USER} ${TEST_DB_NAME} && createdb -h db -U ${DB_USER} ${TEST_DB_NAME} && npm run test-setup"
+	docker compose up -d --wait db redis
+	sh deploy/scripts/database prepare-test
 
 .PHONY: test
 test: test-setup
 	docker compose run --rm client npm run test:unit
-	docker compose run --rm server npm run test
+	sh deploy/scripts/database maintenance npm run test
 
 .PHONY: test-server
 test-server: test-setup
-	docker compose run --rm server npm run test
+	sh deploy/scripts/database maintenance npm run test
 
 .PHONY: docker-clean
 docker-clean:

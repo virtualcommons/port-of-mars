@@ -2,7 +2,7 @@
 set -eu
 umask 077
 
-admin_user=$DB_USER
+admin_user=${DB_ADMIN_USER:-$DB_USER}
 
 fail() {
     printf '%s\n' "$*" >&2
@@ -15,6 +15,39 @@ check_database_name() {
             fail 'Use a database name with letters, digits and underscores';;
     esac
     [ "${#1}" -le 63 ] || fail 'Database names may contain at most 63 characters'
+}
+
+run_maintenance() {
+    if [ -n "${DB_ADMIN_USER:-}" ]; then
+        secrets_root=$(CDPATH='' cd "${POM_SECRETS_ROOT:-./docker/secrets}" && pwd -P)
+        docker compose run --rm -T -e "DB_USER=$admin_user" \
+            -e DB_PASSWORD_FILE=/run/secrets/db_maintenance_password \
+            -v "$secrets_root/pom_db_admin_password:/run/secrets/db_maintenance_password:ro" \
+            server "$@"
+    else
+        docker compose run --rm -T server "$@"
+    fi
+}
+
+grant_access() {
+    if [ -z "${DB_ADMIN_USER:-}" ] || [ "$admin_user" = "$DB_USER" ]; then
+        fail 'Set distinct DB_ADMIN_USER and DB_USER roles before granting runtime access'
+    fi
+    docker compose exec -T db psql --no-psqlrc --single-transaction --set=ON_ERROR_STOP=1 \
+        --username="$admin_user" --dbname="$1" --set="database=$1" --set="runtime_user=$DB_USER" \
+        --file=- <<'SQL'
+GRANT CONNECT ON DATABASE :"database" TO :"runtime_user";
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO :"runtime_user";
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"runtime_user";
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO :"runtime_user";
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"runtime_user";
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT USAGE, SELECT ON SEQUENCES TO :"runtime_user";
+SELECT format('REVOKE INSERT, UPDATE, DELETE ON TABLE public.migrations FROM %I', :'runtime_user')
+WHERE to_regclass('public.migrations') IS NOT NULL \gexec
+SQL
 }
 
 case "$1" in
@@ -78,5 +111,26 @@ case "$1" in
         printf 'Restored %s into %s\n' "$archive" "$database"
         ;;
 
-    *) fail 'Expected backup or restore';;
+    maintenance)
+        shift
+        run_maintenance "$@"
+        ;;
+
+    grant-access)
+        check_database_name "$DB_NAME"
+        grant_access "$DB_NAME"
+        ;;
+
+    prepare-test)
+        check_database_name "$TEST_DB_NAME"
+        [ "$TEST_DB_NAME" != "$DB_NAME" ] || fail 'The test and application databases must be different'
+        docker compose exec -T db dropdb --if-exists --username="$admin_user" "$TEST_DB_NAME"
+        docker compose exec -T db createdb --username="$admin_user" "$TEST_DB_NAME"
+        run_maintenance npm run test-setup
+        if [ -n "${DB_ADMIN_USER:-}" ]; then
+            grant_access "$TEST_DB_NAME"
+        fi
+        ;;
+
+    *) fail 'Unknown database operation';;
 esac

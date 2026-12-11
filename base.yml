@@ -23,6 +23,7 @@ services:
       - .env
     environment:
       PGPASSFILE: /run/secrets/pgpass
+      DB_ADMIN_USER: ${DB_ADMIN_USER:-}
     depends_on:
       redis:
         condition: service_healthy
@@ -60,7 +61,8 @@ services:
       retries: 5
     image: postgres:15-bookworm
     secrets:
-      - pom_db_password
+      - source: pom_db_admin_password
+        target: pom_db_password
     # Make a secret source change part of the service configuration for recreation.
     labels:
       org.portofmars.secrets-root: ${POM_SECRETS_ROOT:-./docker/secrets}
@@ -68,7 +70,7 @@ services:
     logging: *logging
     environment:
       POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
+      POSTGRES_USER: ${DB_ADMIN_USER:-${DB_USER}}
       POSTGRES_PASSWORD_FILE: /run/secrets/pom_db_password
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
@@ -77,6 +79,8 @@ services:
 secrets:
   pom_db_password:
     file: ${POM_SECRETS_ROOT:-./docker/secrets}/pom_db_password
+  pom_db_admin_password:
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/pom_db_${DB_ADMIN_USER:+admin_}password
   mail_api_key:
     file: ${POM_SECRETS_ROOT:-./docker/secrets}/mail_api_key
   resend_api_key:

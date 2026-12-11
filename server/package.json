@@ -22,7 +22,7 @@
     "migrate": "npm run typeorm migration:run",
     "migrate:prod": "npm run typeorm:prod migration:run",
     "repl": "npm run ts-node -r tsconfig-paths/register",
-    "sql": "psql -U marsmadness -d port_of_mars -h db",
+    "sql": "psql --username=\"${DB_USER:-marsmadness}\" --dbname=\"${DB_NAME:-port_of_mars}\" --host=\"${DB_HOST:-db}\"",
     "test": "NODE_ENV=test jest",
     "test-setup": "NODE_ENV=test ts-node -r tsconfig-paths/register tests/setup.ts",
     "lint": "eslint -c .eslintrc.js ./ ../shared --ext .ts",

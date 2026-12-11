@@ -35,6 +35,8 @@ Compose reads host credentials from `docker/secrets/` and mounts them under `/ru
 
 Keep `GOOGLE_CLIENT_ID` in `.env`. Put the Google client secret in `google_client_secret` and the Mailgun key in `mail_api_key` under the secrets directory. `make secrets` creates empty files for these provider credentials on fresh installs. Deployment settings live in `docker/config/settings.json`.
 
+Use separate Google OAuth credentials, session signing keys, and email sending keys for staging and production. For Mailgun, use a Domain Sending Key for `mg.comses.net`. For Resend, use a sending-only key restricted to the deployment's verified sender domain.
+
 On an existing host with `keys/`, run `make migrate-secrets` from the project root before deploying the updated Compose configuration. The target moves the credential files, including `.pgpass`, and moves `settings.json` separately. It stops if a destination already exists and leaves unrelated files in the legacy directory. Run `make deploy` afterward so Compose recreates containers with the new mounts. In development, this also runs the usual database bootstrap.
 
 ### Backup and restore
@@ -48,6 +50,14 @@ make restore BACKUP=backups/2026-12-10_120000.AbCdEf RESTORE_DB=port_of_mars_res
 ```
 
 You can also pass a `database.dump` or legacy `.sql` file directly as `BACKUP`. A legacy SQL file may require the original PostgreSQL roles on the restore host. Restore requires a new database name and refuses to replace an existing database. It leaves the application's database selection and `settings.json` in place. After checking the restored data, set `DB_NAME` to the restored database when ready to switch over. Copy the saved `settings.json` to `docker/config/settings.json` separately if needed.
+
+### Scoped PostgreSQL access
+
+For a new PostgreSQL deployment, set distinct `DB_ADMIN_USER` and `DB_USER` values in `.env` before initializing the cluster. `make secrets` prepares `pom_db_admin_password` for the PostgreSQL administrator and `pom_db_password` for the app login. The running server only mounts its application password. `make backup` and `make restore` use the administrator inside the database container. Leave `DB_ADMIN_USER` blank to retain the existing single-role setup.
+
+Create the application login from an administrator `psql` session using `CREATE ROLE <DB_USER> LOGIN`. Set its password interactively with `\password <DB_USER>` to the value in `pom_db_password`. After restoring, run `make grant-db-access DB_NAME=<restored-database>` to grant the runtime role access to tables and sequences. `make initialize` applies those grants after bootstrapping a fresh configured database. The administrator owns the database objects so it can run migrations. Rotate a role's password in PostgreSQL and update its host secret together. Also update `.pgpass` when rotating the application password.
+
+Rehearse a PostgreSQL migration after the Vue merge on a fresh cluster with scoped roles. Restore a backup into a new database, check data and sequences, run the app against the restore, and verify that the runtime login cannot create schema objects. Keep the original cluster available for rollback during cutover.
 
 ### Transactional email with Resend
 
