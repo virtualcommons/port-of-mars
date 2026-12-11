@@ -39,6 +39,21 @@ On an existing host with `keys/`, run `make migrate-secrets` from the project ro
 
 `make backup` saves the database dump, `settings.json`, and any files in `docker/dump/`. Keep `.env`, `config.mk`, and credentials in a separate protected recovery location. Older backup directories may still contain credential copies.
 
+### Transactional email with Resend
+
+Staging and production can use Resend for verification emails and tournament reminders. Development and tests use in-memory email. Roll out on staging first. `EMAIL_PROVIDER=mailgun` selects the existing transport during the transition.
+
+1. [Verify `portofmars.asu.edu` in Resend](https://resend.com/docs/add-a-domain) with the ASU DNS administrator. Port of Mars sends as `Port of Mars <noreply@portofmars.asu.edu>` and sets `portmars@asu.edu` as Reply-To. `RESEND_FROM` can override the sender if needed.
+2. [Publish the two Resend templates](https://resend.com/docs/dashboard/templates/introduction) below. Use these exact variable names and declare each as a string.
+
+   | Template | Subject | Variables | Staging `.env` entry |
+   | --- | --- | --- | --- |
+   | Port of Mars verification | [Port of Mars] Verify your email | `RECIPIENT_EMAIL`, `VERIFICATION_URL` | `RESEND_VERIFICATION_TEMPLATE_ID` |
+   | Port of Mars tournament reminder | [Port of Mars] Upcoming tournament launch | `USERNAME`, `LAUNCH_TIME`, `TOURNAMENT_URL` | `RESEND_TOURNAMENT_REMINDER_TEMPLATE_ID` |
+
+3. [Create a sending-only key](https://resend.com/docs/dashboard/api-keys/introduction) restricted to `portofmars.asu.edu`. Put the raw key in `docker/secrets/resend_api_key` or under the configured `POM_SECRETS_ROOT`. Set the two template IDs and `EMAIL_PROVIDER=resend` in staging’s `.env`, then run `make deploy` to build the updated server and apply the secret mount.
+4. On staging, send a verification email and trigger a reminder for a test tournament signup. Check both messages for resolved variables and working links, and confirm delivery in the Resend dashboard.
+
 ## Contributors
 
 Thanks to all the contributors to this project! [emoji key](https://allcontributors.org/docs/en/emoji-key)

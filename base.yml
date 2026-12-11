@@ -16,6 +16,7 @@ services:
     secrets:
       - pom_db_password
       - mail_api_key
+      - resend_api_key
       - secret_key
       - google_client_secret
     env_file:
@@ -78,6 +79,8 @@ secrets:
     file: ${POM_SECRETS_ROOT:-./docker/secrets}/pom_db_password
   mail_api_key:
     file: ${POM_SECRETS_ROOT:-./docker/secrets}/mail_api_key
+  resend_api_key:
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/resend_api_key
   secret_key:
     file: ${POM_SECRETS_ROOT:-./docker/secrets}/secret_key
   google_client_secret:
