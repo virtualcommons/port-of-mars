@@ -31,29 +31,11 @@ migrate-secrets:
 
 .PHONY: backup
 backup:
-	@set -eu; \
-	umask 077; \
-	if [ -d "$$DATA_DUMP_PATH" ] && [ -d "$${POM_SECRETS_ROOT:-./docker/secrets}" ]; then \
-	  dump_root=$$(CDPATH='' cd "$$DATA_DUMP_PATH" && pwd -P); \
-	  secrets_root=$$(CDPATH='' cd "$${POM_SECRETS_ROOT:-./docker/secrets}" && pwd -P); \
-	  case "$$secrets_root/" in \
-	    "$$dump_root/"*) echo "POM_SECRETS_ROOT must be outside the backed-up dump directory" >&2; exit 1;; \
-	  esac; \
-	fi; \
-	mkdir -p backups; \
-	staging_dir=$$(mktemp -d "backups/.$$(date +%Y-%m-%d_%H%M%S).XXXXXX"); \
-	trap 'rm -rf -- "$$staging_dir"' EXIT; \
-	trap 'exit 1' HUP INT TERM; \
-	backup_dir="backups/$${staging_dir#backups/.}"; \
-	docker compose exec -T db pg_dump -U "$$DB_USER" --dbname="$$DB_NAME" > "$$staging_dir/$$DB_NAME.sql"; \
-	if [ -f "$$DYNAMIC_SETTINGS_PATH" ]; then \
-		cp "$$DYNAMIC_SETTINGS_PATH" "$$staging_dir/settings.json"; \
-	fi; \
-	if [ -d "$$DATA_DUMP_PATH" ]; then \
-		cp -RP "$$DATA_DUMP_PATH" "$$staging_dir/dump"; \
-	fi; \
-	mv -T -- "$$staging_dir" "$$backup_dir"; \
-	echo "Backup saved to $$backup_dir"
+	sh deploy/scripts/database backup
+
+.PHONY: restore
+restore:
+	sh deploy/scripts/database restore
 
 .env: $(ENV_TEMPLATE)
 	if [ ! -f .env ];  then \

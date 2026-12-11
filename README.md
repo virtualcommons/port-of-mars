@@ -37,7 +37,17 @@ Keep `GOOGLE_CLIENT_ID` in `.env`. Put the Google client secret in `google_clien
 
 On an existing host with `keys/`, run `make migrate-secrets` from the project root before deploying the updated Compose configuration. The target moves the credential files, including `.pgpass`, and moves `settings.json` separately. It stops if a destination already exists and leaves unrelated files in the legacy directory. Run `make deploy` afterward so Compose recreates containers with the new mounts. In development, this also runs the usual database bootstrap.
 
-`make backup` saves the database dump, `settings.json`, and any files in `docker/dump/`. Keep `.env`, `config.mk`, and credentials in a separate protected recovery location. Older backup directories may still contain credential copies.
+### Backup and restore
+
+Run `make backup` while the database service is up. It prints the backup directory, which contains `database.dump` and, when present, `settings.json`. Store backups in encrypted, access-controlled storage because the database contains participant and account data. Keep `.env`, `config.mk`, and credentials in a separate protected recovery location. Older backups may contain credential copies. Keep any exports needed from `docker/dump/` separately.
+
+Run the following on the restore host with its database service up. Use a backup from a trusted source.
+
+```sh
+make restore BACKUP=backups/2026-12-10_120000.AbCdEf RESTORE_DB=port_of_mars_restored
+```
+
+You can also pass a `database.dump` or legacy `.sql` file directly as `BACKUP`. A legacy SQL file may require the original PostgreSQL roles on the restore host. Restore requires a new database name and refuses to replace an existing database. It leaves the application's database selection and `settings.json` in place. After checking the restored data, set `DB_NAME` to the restored database when ready to switch over. Copy the saved `settings.json` to `docker/config/settings.json` separately if needed.
 
 ### Transactional email with Resend
 
