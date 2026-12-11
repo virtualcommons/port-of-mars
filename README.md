@@ -64,7 +64,13 @@ Rehearse a PostgreSQL migration after the Vue merge on a fresh cluster with scop
 Staging and production can use Resend for verification emails and tournament reminders. Development and tests use in-memory email. Roll out on staging first. `EMAIL_PROVIDER=mailgun` selects the existing transport during the transition.
 
 1. [Verify `portofmars.asu.edu` in Resend](https://resend.com/docs/add-a-domain) with the ASU DNS administrator. Port of Mars sends as `Port of Mars <noreply@portofmars.asu.edu>` and sets `portmars@asu.edu` as Reply-To. `RESEND_FROM` can override the sender if needed.
-2. [Publish the two Resend templates](https://resend.com/docs/dashboard/templates/introduction) below. Use these exact variable names and declare each as a string.
+2. Publish the two [checked-in templates](deploy/templates/resend) from the project root. The script prompts for a full-access Resend key without echoing it and prints the staging `.env` entries. It also accepts `RESEND_API_KEY` from the environment. Keep this publishing key separate from the staging app's sending-only key.
+
+   ```sh
+   make resend-templates
+   ```
+
+   To publish reviewed copy changes, edit the HTML or the subjects in [the publisher](deploy/scripts/publish-resend-templates.py) and run `make resend-templates UPDATE=1`. Resend publishes the copy under the existing IDs, so Port of Mars picks it up without a deploy. The default invocation reuses existing published templates. Keep the variable names below when editing the templates or publishing them in the dashboard.
 
    | Template | Subject | Variables | Staging `.env` entry |
    | --- | --- | --- | --- |

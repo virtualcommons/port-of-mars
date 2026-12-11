@@ -8,8 +8,10 @@ DEPLOY_CONF_DIR=deploy/conf
 ENV_TEMPLATE=${DEPLOY_CONF_DIR}/.env.template
 DYNAMIC_SETTINGS_PATH=docker/config/settings.json
 
+ifneq ($(MAKECMDGOALS),resend-templates)
 include config.mk
 include .env
+endif
 
 POM_SECRETS_ROOT ?= ./docker/secrets
 
@@ -20,6 +22,10 @@ $(DB_DATA_PATH):
 
 $(DATA_DUMP_PATH):
 	mkdir -p $(DATA_DUMP_PATH)
+
+.PHONY: resend-templates
+resend-templates:
+	@python3 deploy/scripts/publish-resend-templates.py $(if $(filter 1,$(UPDATE)),--update)
 
 .PHONY: secrets
 secrets:
