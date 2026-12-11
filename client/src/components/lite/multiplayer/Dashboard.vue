@@ -1,6 +1,6 @@
 <template>
-  <div class="d-flex flex-column p-2 h-100 overflow-hidden solo-game">
-    <div class="d-flex flex-row justify-content-between mx-3">
+  <div class="p-2 solo-game">
+    <div class="d-flex flex-wrap justify-content-around mb-2">
       <div v-for="(player, playerKey, index) in state.players" :key="playerKey">
         <OtherPlayers
           :role="player.role"
@@ -16,8 +16,8 @@
       :visible="state.activeCardId >= 0"
       :showContinue="false"
     />
-    <div class="d-flex flex-row flex-grow-1 overflow-hidden">
-      <div class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <div class="lite-layout">
+      <div class="lite-main">
         <div
           v-if="state.treatmentParams.isLowResSystemHealth"
           class="d-flex flex-shrink-1 m-2 mt-3"
@@ -44,10 +44,8 @@
             variant="green"
           />
         </div>
-        <div
-          class="d-flex flex-md-row flex-column flex-grow-1 overflow-hidden mh-50 justify-content-center"
-        >
-          <div v-if="!isProlificBaselineGame" class="cell-grow mw-35">
+        <div class="lite-multiplayer-status">
+          <div v-if="!isProlificBaselineGame" class="cell-grow">
             <div class="p-2">
               <ThresholdInfo
                 v-if="state.treatmentParams.thresholdInformation !== 'unknown'"
@@ -62,7 +60,7 @@
               </div>
             </div>
           </div>
-          <div class="cell-grow mw-35 d-flex flex-column justify-content-center">
+          <div class="cell-grow d-flex flex-column justify-content-center">
             <h4 class="text-center">
               {{ state.isRoundTransitioning ? "New round in" : "Time Remaining" }}
             </h4>
@@ -72,11 +70,11 @@
           </div>
           <div
             v-if="state.isRoundTransitioning"
-            class="cell-grow mw-25 d-flex flex-column justify-content-center"
+            class="cell-grow d-flex flex-column justify-content-center"
           >
             <HealthGained :systemHealthGained="systemHealthGained" :pointsGained="pointsGained" />
           </div>
-          <div v-else class="cell-grow mw-25 d-flex flex-column justify-content-center">
+          <div v-else class="cell-grow d-flex flex-column justify-content-center">
             <div>
               <h4 class="text-center">Round</h4>
             </div>
@@ -91,11 +89,8 @@
             </div>
           </div>
         </div>
-        <div
-          class="d-flex flex-md-row flex-column flex-grow-1 overflow-hidden mh-50"
-          style="min-height: 18rem"
-        >
-          <div class="cell-grow mw-50 d-flex flex-column">
+        <div class="lite-actions">
+          <div class="cell-grow d-flex flex-column">
             <div>
               <h4>Points</h4>
               <SegmentedBar
@@ -119,7 +114,7 @@
               />
             </div>
           </div>
-          <div class="cell-grow mw-50">
+          <div class="cell-grow">
             <Investment
               :state="state"
               v-model="pendingSystemHealthInvestment"
@@ -128,11 +123,7 @@
           </div>
         </div>
       </div>
-      <div
-        v-if="!isProlificBaselineGame"
-        class="cell-shrink mw-25"
-        style="min-width: 25%; padding: 0.5em"
-      >
+      <div v-if="!isProlificBaselineGame" class="cell-shrink lite-events">
         <h4>Events</h4>
         <Deck :events="state.visibleEventCards" @active-card-changed="handleActiveCardChange" />
       </div>
@@ -224,10 +215,15 @@ export default class Dashboard extends Vue {
   handleActiveCardChange(el: HTMLElement) {
     // scroll to the new cards in play for a round
     if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
+      el.scrollIntoView({ block: "nearest" });
     }
   }
 }
 </script>
 
-<style lang="scss"></style>
+<style scoped>
+.lite-multiplayer-status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+</style>

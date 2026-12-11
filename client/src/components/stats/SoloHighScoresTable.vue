@@ -1,39 +1,58 @@
 <template>
-  <b-table
-    dark
-    sticky-header
-    no-border-collapse
-    fixed
-    striped
-    :style="`max-height: ${maxHeight}`"
-    class="h-100 m-0 custom-table"
-    :fields="highscoreFields"
-    :items="highscoreData"
-    sort-by="rank"
-    :sort-asc="true"
-    sort-icon-left
-  >
-    <!-- headers -->
-    <template #head(username)>Player</template>
-    <template #head(pointsPerRound)>
-      Points/Round
-      <small>
-        <b-icon-question-circle id="hs-points-tooltip" class="ml-2" scale="1" />
-      </small>
-      <b-tooltip target="hs-points-tooltip" placement="top" variant="light">
-        Players are ranked based on the average number of points earned per round since the number
-        of rounds in a game varies.
-      </b-tooltip>
-    </template>
-    <template #head(points)>Total Points</template>
-    <!-- cells -->
-    <template #cell(rank)="data">
-      {{ "#" + data.item.rank }}
-    </template>
-    <template #cell(pointsPerRound)="data">
-      {{ data.item.pointsPerRound.toFixed(2) }}
-    </template>
-  </b-table>
+  <div>
+    <b-table
+      :id="pageSize ? 'solo-scores' : undefined"
+      :per-page="pageSize"
+      :current-page="currentPage"
+      dark
+      :sticky-header="maxHeight === 'none' ? false : maxHeight"
+      small
+      no-border-collapse
+      fixed
+      striped
+      :style="`max-height: ${maxHeight}`"
+      class="m-0 custom-table"
+      table-class="scores-table"
+      :fields="highscoreFields"
+      :items="highscoreData"
+      sort-by="rank"
+      :sort-asc="true"
+      sort-icon-left
+      show-empty
+    >
+      <!-- headers -->
+      <template #head(username)>Player</template>
+      <template #head(pointsPerRound)>
+        Points/Round
+        <small>
+          <b-icon-question-circle id="hs-points-tooltip" class="ml-2" scale="1" />
+        </small>
+        <b-tooltip target="hs-points-tooltip" placement="top" variant="light">
+          Players are ranked based on the average number of points earned per round since the number
+          of rounds in a game varies.
+        </b-tooltip>
+      </template>
+      <template #head(points)>Total Points</template>
+      <!-- cells -->
+      <template #cell(rank)="data">
+        {{ "#" + data.item.rank }}
+      </template>
+      <template #cell(pointsPerRound)="data">
+        {{ data.item.pointsPerRound.toFixed(2) }}
+      </template>
+      <template #empty>No solo scores yet.</template>
+    </b-table>
+    <b-pagination
+      v-if="pageSize && highscoreData.length > pageSize"
+      v-model="currentPage"
+      :total-rows="highscoreData.length"
+      :per-page="pageSize"
+      aria-controls="solo-scores"
+      aria-label="Solo score pages"
+      size="sm"
+      class="m-2"
+    />
+  </div>
 </template>
 
 <script lang="ts">
@@ -47,6 +66,9 @@ export default class SoloHighScoresTable extends Vue {
   @Prop({ default: true }) showGameStats!: boolean;
   @Prop({ default: "none" }) maxHeight!: string;
 
+  @Prop({ default: 0 }) pageSize!: number;
+
+  currentPage = 1;
   api!: StatsAPI;
 
   highscoreData: SoloHighScoreData = [];
@@ -68,6 +90,7 @@ export default class SoloHighScoresTable extends Vue {
 
   highlightLeaderAndSelf() {
     const highscores = this.highscoreData;
+    if (!highscores.length) return;
     const { username } = this.$store.state.user;
     const topScore = highscores[0].points;
 
@@ -80,3 +103,10 @@ export default class SoloHighScoresTable extends Vue {
   }
 }
 </script>
+
+<style scoped>
+:deep(.scores-table),
+.scores-table {
+  overflow-wrap: anywhere;
+}
+</style>

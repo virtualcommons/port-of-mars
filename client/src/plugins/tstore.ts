@@ -1,7 +1,7 @@
 import { State } from "@port-of-mars/shared/game/client/state";
 import Getters from "@port-of-mars/client/store/getters";
 import Mutations from "@port-of-mars/client/store/mutations";
-import { VueConstructor } from "vue";
+import type { App } from "vue";
 import { Store } from "vuex";
 
 export interface TStore {
@@ -14,18 +14,15 @@ export interface TStore {
   ): void;
 }
 
-declare module "vue/types/vue" {
-  interface Vue {
+declare module "vue" {
+  interface ComponentCustomProperties {
+    $store: Store<State>;
     $tstore: TStore;
   }
 }
 
 export const TypedStore = {
-  install(instance: VueConstructor) {
-    Object.defineProperty(instance.prototype, "$tstore", {
-      get: function (this: { $store: Store<any> }) {
-        return this.$store;
-      },
-    });
+  install(app: App, store: TStore) {
+    app.config.globalProperties.$tstore = store;
   },
 };

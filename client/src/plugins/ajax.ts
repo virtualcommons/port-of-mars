@@ -1,6 +1,6 @@
-import Vue, { VueConstructor } from "vue";
+import type { App } from "vue";
 import _ from "lodash";
-import { VueRouter } from "vue-router/types/router";
+import type { Router } from "vue-router";
 import { TStore } from "@port-of-mars/client/plugins/tstore";
 import { RoomId } from "@port-of-mars/shared/types";
 import {
@@ -13,8 +13,8 @@ import { DashboardMessage } from "@port-of-mars/shared/types";
 import { url } from "@port-of-mars/client/util";
 import { initialUserState } from "@port-of-mars/shared/game/client/state";
 
-declare module "vue/types/vue" {
-  interface Vue {
+declare module "vue" {
+  interface ComponentCustomProperties {
     $ajax: AjaxRequest;
   }
 }
@@ -35,7 +35,7 @@ export class AjaxResponseError extends Error {
 const SUBMISSION_ID = "submissionId";
 
 export class AjaxRequest {
-  constructor(private router: VueRouter, private store: TStore) {}
+  constructor(private router: Router, private store: TStore) {}
 
   _roomId?: RoomId;
 
@@ -182,7 +182,7 @@ export class AjaxRequest {
 }
 
 export const Ajax = {
-  install(instance: VueConstructor<Vue>, options: { router: VueRouter; store: TStore }) {
-    instance.prototype.$ajax = new AjaxRequest(options.router, options.store);
+  install(app: App, options: { router: Router; store: TStore }) {
+    app.config.globalProperties.$ajax = new AjaxRequest(options.router, options.store);
   },
 };

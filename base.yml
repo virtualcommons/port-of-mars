@@ -1,45 +1,76 @@
+x-logging: &logging
+  driver: local
+
 services:
   server:
     build:
       context: .
-    restart: always
-    image: port-of-mars/server:dev
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     secrets:
       - pom_db_password
       - mail_api_key
+      - resend_api_key
       - secret_key
       - google_client_secret
-      - facebook_client_secret
     env_file:
       - .env
+    environment:
+      PGPASSFILE: /run/secrets/pgpass
+      DB_ADMIN_USER: ${DB_ADMIN_USER:-}
     depends_on:
       redis:
-        condition: service_started
+        condition: service_healthy
       db:
         condition: service_healthy
     volumes:
       - ./docker/dump:/dump
-      - ./docker/logs:/var/log/port-of-mars
-      - ./keys/.pgpass:/root/.pgpass
-      - ./keys/settings.json:/run/secrets/settings.json
-      - ./scripts:/scripts
-      - ./.prettierrc:/code/.prettierrc
+      - type: bind
+        source: ${POM_SECRETS_ROOT:-./docker/secrets}/.pgpass
+        target: /run/secrets/pgpass
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./docker/config/settings.json
+        target: /run/secrets/settings.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./scripts:/scripts:ro
   redis:
     image: redis:7
-    restart: always
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 5
   db:
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U marsmadness -d port_of_mars"]
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 10s
       timeout: 5s
       retries: 5
     image: postgres:15-bookworm
     secrets:
-      - pom_db_password
-    restart: always
+      - source: pom_db_admin_password
+        target: pom_db_password
+    # Make a secret source change part of the service configuration for recreation.
+    labels:
+      org.portofmars.secrets-root: ${POM_SECRETS_ROOT:-./docker/secrets}
+    restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
+      POSTGRES_USER: ${DB_ADMIN_USER:-${DB_USER}}
       POSTGRES_PASSWORD_FILE: /run/secrets/pom_db_password
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
@@ -47,12 +78,14 @@ services:
 
 secrets:
   pom_db_password:
-    file: ./keys/pom_db_password
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/pom_db_password
+  pom_db_admin_password:
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/pom_db_${DB_ADMIN_USER:+admin_}password
   mail_api_key:
-    file: ./keys/mail_api_key
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/mail_api_key
+  resend_api_key:
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/resend_api_key
   secret_key:
-    file: ./keys/secret_key
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/secret_key
   google_client_secret:
-    file: ./keys/google_client_secret
-  facebook_client_secret:
-    file: ./keys/facebook_client_secret
+    file: ${POM_SECRETS_ROOT:-./docker/secrets}/google_client_secret

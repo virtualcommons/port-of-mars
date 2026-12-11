@@ -205,7 +205,7 @@ export const PHASE_LABELS: { [k in Phase]: string } = {
   [Phase.events]: "Events",
   [Phase.invest]: "Investment",
   [Phase.trade]: "Trade",
-  [Phase.purchase]: "Purchase",
+  [Phase.purchase]: "Acquire",
   [Phase.discard]: "Discard",
   [Phase.victory]: "Victory!",
   [Phase.defeat]: "Defeat!",

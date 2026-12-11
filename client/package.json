@@ -18,6 +18,7 @@
     "@colyseus/schema": "^1.0.46",
     "@sentry/vue": "^7.119.2",
     "@vimeo/player": "^2.16.1",
+    "@vue/compat": "3.5.47",
     "animate.css": "^4.1.1",
     "bootstrap": "^4.5.3",
     "bootstrap-vue": "^2.21.2",
@@ -29,16 +30,14 @@
     "moment": "^2.29.1",
     "popper.js": "^1.16.0",
     "tslib": "^2.9.1",
-    "vue": "2.7.16",
+    "vue": "3.5.47",
     "vue-carousel-3d": "^1.0.1",
     "vue-class-component": "^7.2.6",
-    "vue-gtag": "^1.16.1",
-    "vue-meta": "^2.4.0",
+    "vue-gtag": "^2.1.2",
     "vue-property-decorator": "^9.1.2",
-    "vue-router": "^3.4.9",
+    "vue-router": "^4.6.5",
     "vue-tour": "^1.5.0",
-    "vuex": "^3.6.0",
-    "vuex-class-component": "^2.3.5"
+    "vuex": "^4.1.0"
   },
   "devDependencies": {
     "@rushstack/eslint-patch": "^1.2.0",
@@ -46,9 +45,9 @@
     "@types/lodash": "^4.14.167",
     "@types/node": "^24.0.0",
     "@types/vimeo__player": "^2.10.1",
-    "@vitejs/plugin-vue2": "^2.3.1",
+    "@vitejs/plugin-vue": "^6.0.0",
     "@vue/eslint-config-typescript": "^11.0.2",
-    "@vue/test-utils": "1.1.2",
+    "@vue/test-utils": "^2.6.0",
     "autoprefixer": "^10.4.16",
     "eslint": "8",
     "eslint-plugin-vue": "9",
@@ -60,8 +59,7 @@
     "typescript": "~5.9.3",
     "vite": "^7.0.0",
     "vitest": "^4.0.0",
-    "vitest-fetch-mock": "^0.4.0",
-    "vue-template-compiler": "2.7.16"
+    "vitest-fetch-mock": "^0.4.0"
   },
   "engines": {
     "node": "24.x"

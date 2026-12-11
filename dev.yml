@@ -1,25 +1,37 @@
 services:
   client:
     build:
-      dockerfile: client/Dockerfile
       context: .
-    restart: always
+      target: client-dev
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    init: true
+    restart: unless-stopped
     image: port-of-mars/client:dev
-    env_file:
-      - .env
+    logging:
+      driver: local
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      SHARED_RELEASE_VERSION: ${SHARED_RELEASE_VERSION:-}
+      SHARED_SENTRY_DSN: ${SHARED_SENTRY_DSN:-}
+      SHARED_GA_TAG: ${SHARED_GA_TAG:-}
     volumes:
-      - ./client:/code/client
-      - ./shared/src:/code/shared/src
-      - /code/client/node_modules
-      - ./.prettierrc:/code/.prettierrc
+      - ./client/src:/code/client/src:ro
+      - ./client/public:/code/client/public:ro
+      - ./client/tests:/code/client/tests:ro
+      - ./shared/src:/code/shared/src:ro
     ports:
       - "127.0.0.1:8081:8080"
   server:
     build:
-      dockerfile: server/Dockerfile.dev
+      target: server-dev
+    image: port-of-mars/server:dev
     ports:
       - "127.0.0.1:2567:2567"
     volumes:
-      - ./server:/code/server
-      - ./shared/src:/code/shared/src
-      - /code/server/node_modules
+      - ./server/src:/code/server/src:ro
+      - ./server/tests:/code/server/tests:ro
+      - ./server/fixtures:/code/server/fixtures:ro
+      - ./shared/src:/code/shared/src:ro

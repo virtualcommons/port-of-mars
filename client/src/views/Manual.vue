@@ -22,7 +22,7 @@
                 Your mission is to stay alive and achieve the most Victory Points. In each round you
                 will usually receive 10 time blocks that you can invest in System Health or
                 Influence resources. System Health keeps your team alive. Influence resources are
-                used to purchase Accomplishments that earn you Victory Points.
+                used to acquire Accomplishments that earn you Victory Points.
               </p>
             </div>
           </b-col>
@@ -96,7 +96,7 @@
             <h4><b-badge variant="primary">1</b-badge> New Round</h4>
             <p class="mb-0">
               Each new round is a summary of what occurred in the previous round. It will show what
-              accomplishment cards were purchased, player investments made, and Mars events that
+              accomplishment cards were acquired, player investments made, and Mars events that
               contributed to system health.
             </p>
           </div>
@@ -124,9 +124,9 @@
             </p>
           </div>
           <div class="phase-block my-3 p-3">
-            <h4><b-badge variant="primary">5</b-badge> Purchase</h4>
+            <h4><b-badge variant="primary">5</b-badge> Acquire</h4>
             <p class="mb-0">
-              Purchase accomplishment cards with collected resources. You will be able to see
+              Acquire accomplishment cards with collected resources. You will be able to see
               available accomplishments before this phase, so make sure to plan ahead!
             </p>
           </div>
@@ -141,9 +141,9 @@
         <div class="content-container p-3 mb-4">
           <h4>Resources</h4>
           <p>
-            There are five different resource types in Port of Mars. These units can be acquired
-            from Mars events, time blocks, are trades. Use them to purchase accomplishment cards
-            which earns victory points.
+            There are five resource types in Port of Mars. You can gain them through Mars events,
+            time block investments, and trades. Use them to acquire accomplishment cards and earn
+            victory points.
           </p>
           <b-row class="m-2 justify-content-around">
             <b-col sm="6" lg="2">
@@ -209,7 +209,7 @@
             <b-col sm="12" lg="6">
               <div class="glossary-block m-2 p-3">
                 <h4 class="item-title">Accomplishment Card</h4>
-                <p class="mb-0">Purchased with resources and earns victory points</p>
+                <p class="mb-0">Acquire with resources to earn victory points</p>
               </div>
             </b-col>
             <b-col sm="12" lg="6">
@@ -253,7 +253,7 @@
               <div class="glossary-block m-2 p-3">
                 <h4 class="item-title">Phase</h4>
                 <p class="mb-0">
-                  Stages of a round- new round, Mars event, invest, trade, purchase, and discard
+                  Stages of a round- new round, Mars event, invest, trade, acquire, and discard
                 </p>
               </div>
             </b-col>

@@ -1,14 +1,15 @@
 <template>
-  <b-navbar tag="header" toggleable="xl" type="dark" variant="dark" class="w-100" fixed="top">
+  <b-navbar tag="header" toggleable="xl" type="dark" variant="dark" class="site-navbar w-100">
     <b-navbar-brand :to="home">
-      <b-img
+      <img
         class="logo"
-        v-bind="portOfMarsLogoProps"
-        :src="$getAssetUrl(`images/logo-Port-of-Mars-White.svg`)"
+        src="../../assets/images/logo-Port-of-Mars-White.svg"
+        width="200"
+        height="60"
         alt="the planet mars illustrated in white above Port of Mars"
-      ></b-img>
+      />
     </b-navbar-brand>
-    <b-navbar-toggle target="nav-collapse"></b-navbar-toggle>
+    <b-navbar-toggle target="nav-collapse" label="Toggle site navigation" />
     <b-collapse id="nav-collapse" is-nav>
       <b-navbar-nav>
         <b-nav-item
@@ -67,13 +68,28 @@
         </b-nav-item>
       </b-navbar-nav>
       <b-navbar-nav class="ml-auto">
-        <b-nav-item class="mx-2" target="_blank" :href="$settings.DISCORD_URL" title="Discord"
+        <b-nav-item
+          class="mx-2"
+          target="_blank"
+          :href="$settings.DISCORD_URL"
+          title="Discord"
+          aria-label="Discord"
           ><b-icon-discord></b-icon-discord
         ></b-nav-item>
-        <b-nav-item class="mx-2" target="_blank" :href="$settings.TWITTER_URL" title="Twitter"
+        <b-nav-item
+          class="mx-2"
+          target="_blank"
+          :href="$settings.TWITTER_URL"
+          title="Twitter"
+          aria-label="Twitter"
           ><b-icon-twitter></b-icon-twitter
         ></b-nav-item>
-        <b-nav-item class="mx-2" target="_blank" :href="$settings.INSTAGRAM_URL" title="Instagram"
+        <b-nav-item
+          class="mx-2"
+          target="_blank"
+          :href="$settings.INSTAGRAM_URL"
+          title="Instagram"
+          aria-label="Instagram"
           ><b-icon-instagram></b-icon-instagram
         ></b-nav-item>
         <div v-if="isAuthenticated">
@@ -115,10 +131,6 @@ import {
 
 @Component({})
 export default class Navbar extends Vue {
-  portOfMarsLogoProps = {
-    height: 60,
-    width: 200,
-  };
   readonly SITE_URL = "https://portofmars.asu.edu";
 
   admin = { name: ADMIN_PAGE };
@@ -163,4 +175,23 @@ export default class Navbar extends Vue {
 }
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.site-navbar {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--light-shade-25);
+}
+
+.logo {
+  width: clamp(8rem, 18vw, 12rem);
+  height: auto;
+}
+
+:deep(.navbar-nav) {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+:deep(.navbar-collapse) {
+  min-width: 0;
+}
+</style>

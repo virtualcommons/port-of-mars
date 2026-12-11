@@ -1,11 +1,15 @@
 <template>
   <b-container fluid class="h-100 w-100 m-0 p-0">
-    <b-row class="w-100 h-100 m-auto scroll-to-recent" style="overflow-y: auto; overflow-x: hidden">
+    <b-row
+      class="w-100 h-100 m-auto scroll-to-recent"
+      style="overflow: auto"
+      role="log"
+      aria-label="Mars Log"
+      tabindex="0"
+    >
       <b-row class="w-100 justify-content-center" align-content="end">
         <!-- if there is no history to display -->
-        <p v-if="logs.length === 0" class="m-5" style="color: rgba(241, 224, 197, 0.25)">
-          Nothing to report.
-        </p>
+        <p v-if="logs.length === 0" class="m-2">Nothing to report.</p>
         <!-- log message -->
         <b-row
           v-for="log in orderedLogs"
@@ -20,10 +24,10 @@
               class="mb-0 mx-2 mt-2 text-uppercase"
               style="color: var(--light-accent); font-weight: bold"
             >
-              {{ log.category }}
+              {{ categoryLabel(log.category) }}
             </p>
             <!-- message -->
-            <p class="mx-2" style="word-wrap: break-word">{{ log.content }}</p>
+            <p class="mx-2" style="overflow-wrap: anywhere">{{ log.content }}</p>
             <b-row class="px-2">
               <!-- timestamp and round -->
               <b-col cols="auto" class="mr-auto">
@@ -42,6 +46,7 @@
 
 <script lang="ts">
 import { Vue, Prop, Component } from "vue-property-decorator";
+import { MarsLogCategory } from "@port-of-mars/shared/types";
 import _ from "lodash";
 
 @Component({
@@ -60,7 +65,6 @@ export default class MarsLog extends Vue {
   }
 
   get orderedLogs() {
-    console.log(this.logs.length);
     if (this.orderByMostRecent) {
       return _.orderBy(this.logs, ["timestamp", "id"], ["desc", "desc"]);
     }
@@ -69,6 +73,12 @@ export default class MarsLog extends Vue {
 
   get categoryColorMap() {
     return this.$store.getters.categoryColorMap;
+  }
+
+  categoryLabel(category: string): string {
+    return category === MarsLogCategory.purchaseAccomplishment
+      ? "Accomplishment acquired"
+      : category;
   }
 
   logTime(timestamp: number) {

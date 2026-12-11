@@ -1,26 +1,21 @@
 DB_DATA_PATH=docker/data
 DATA_DUMP_PATH=docker/dump
-LOG_DATA_PATH=docker/logs
-
-DB_PASSWORD_PATH=keys/pom_db_password
-PGPASS_PATH=keys/.pgpass
-SECRET_KEY_PATH=keys/secret_key
-GENERATED_SECRETS=$(DB_PASSWORD_PATH) $(PGPASS_PATH) $(SECRET_KEY_PATH)
-EXT_SECRETS=mail_api_key google_client_secret facebook_client_secret
+APP_UID ?= $(shell id -u)
+APP_GID ?= $(shell id -g)
 
 ENVREPLACE := deploy/scripts/envreplace
 DEPLOY_CONF_DIR=deploy/conf
 ENV_TEMPLATE=${DEPLOY_CONF_DIR}/.env.template
-DYNAMIC_SETTINGS_TEMPLATE=${DEPLOY_CONF_DIR}/settings.template.json
-DYNAMIC_SETTINGS_PATH=keys/settings.json
+DYNAMIC_SETTINGS_PATH=docker/config/settings.json
 
+ifneq ($(MAKECMDGOALS),resend-templates)
 include config.mk
 include .env
+endif
+
+POM_SECRETS_ROOT ?= ./docker/secrets
 
 .EXPORT_ALL_VARIABLES:
-
-$(LOG_DATA_PATH):
-	mkdir -p $(LOG_DATA_PATH)
 
 $(DB_DATA_PATH):
 	mkdir -p "$(DB_DATA_PATH)"
@@ -28,52 +23,29 @@ $(DB_DATA_PATH):
 $(DATA_DUMP_PATH):
 	mkdir -p $(DATA_DUMP_PATH)
 
-keys:
-	mkdir -p keys
-
-$(DYNAMIC_SETTINGS_PATH): $(DYNAMIC_SETTINGS_TEMPLATE) | keys
-	cp $(DYNAMIC_SETTINGS_TEMPLATE) $(DYNAMIC_SETTINGS_PATH)
-
-$(DB_PASSWORD_PATH): | keys
-	DB_PASSWORD=$$(openssl rand -base64 48); \
-	TODAY=$$(date +%Y-%m-%d-%H:%M:%S); \
-	if [ -f $(DB_PASSWORD_PATH) ]; \
-	then \
-	  cp "$(DB_PASSWORD_PATH)" "$(DB_PASSWORD_PATH)_$$TODAY"; \
-	fi; \
-	echo "$${DB_PASSWORD}" > $(DB_PASSWORD_PATH)
-
-$(PGPASS_PATH): $(DB_PASSWORD_PATH) | keys
-	echo "${DB_HOST}:5432:*:${DB_USER}:$$(cat $(DB_PASSWORD_PATH))" > $(PGPASS_PATH)
-	chmod 0600 $(PGPASS_PATH)
-
-$(SECRET_KEY_PATH): | keys
-	SECRET_KEY=$$(openssl rand -base64 48); \
-	echo $${SECRET_KEY} > $(SECRET_KEY_PATH)
+.PHONY: resend-templates
+resend-templates:
+	@python3 deploy/scripts/publish-resend-templates.py $(if $(filter 1,$(UPDATE)),--update)
 
 .PHONY: secrets
-secrets: keys $(GENERATED_SECRETS)
-	for secret_path in $(EXT_SECRETS); do \
-		touch keys/$$secret_path; \
-	done
+secrets:
+	sh deploy/scripts/secret-files prepare
+
+.PHONY: migrate-secrets
+migrate-secrets:
+	sh deploy/scripts/secret-files migrate
 
 .PHONY: backup
 backup:
-	@set -eu; \
-	umask 077; \
-	mkdir -p backups; \
-	staging_dir=$$(mktemp -d "backups/.$$(date +%Y-%m-%d_%H%M%S).XXXXXX"); \
-	trap 'rm -rf -- "$$staging_dir"' EXIT; \
-	trap 'exit 1' HUP INT TERM; \
-	backup_dir="backups/$${staging_dir#backups/.}"; \
-	docker compose exec -T db pg_dump -U "$$DB_USER" --dbname="$$DB_NAME" > "$$staging_dir/$$DB_NAME.sql"; \
-	cp .env config.mk "$$staging_dir/"; \
-	cp -r keys "$$staging_dir/keys"; \
-	if [ -d "$$DATA_DUMP_PATH" ]; then \
-		cp -r "$$DATA_DUMP_PATH" "$$staging_dir/dump"; \
-	fi; \
-	mv -T -- "$$staging_dir" "$$backup_dir"; \
-	echo "Backup saved to $$backup_dir"
+	sh deploy/scripts/database backup
+
+.PHONY: restore
+restore:
+	sh deploy/scripts/database restore
+
+.PHONY: grant-db-access
+grant-db-access:
+	sh deploy/scripts/database grant-access
 
 .env: $(ENV_TEMPLATE)
 	if [ ! -f .env ];  then \
@@ -84,9 +56,13 @@ backup:
 release-version: .env
 	$(ENVREPLACE) SHARED_RELEASE_VERSION $$(git describe --tags --abbrev=1) .env
 
-docker-compose.yml: base.yml $(DEPLOY_ENVIRONMENT).yml config.mk $(DB_DATA_PATH) $(DATA_DUMP_PATH) $(LOG_DATA_PATH) $(DYNAMIC_SETTINGS_PATH) secrets $(PGPASS_PATH) release-version
+docker-compose.yml: base.yml $(DEPLOY_ENVIRONMENT).yml config.mk $(DB_DATA_PATH) $(DATA_DUMP_PATH) secrets release-version
 	case "$(DEPLOY_ENVIRONMENT)" in \
-	  dev|staging|prod) docker compose -f base.yml -f "$(DEPLOY_ENVIRONMENT).yml" config > docker-compose.yml;; \
+	  dev|staging|prod) \
+	    staging=$$(mktemp "$@.XXXXXX") || exit 1; \
+	    trap 'rm -f "$$staging"' EXIT; \
+	    docker compose -f base.yml -f "$(DEPLOY_ENVIRONMENT).yml" config --no-env-resolution > "$$staging" \
+	      && mv "$$staging" "$@";; \
 	  *) echo "invalid environment. must be either dev, staging or prod" 1>&2; exit 1;; \
 	esac
 
@@ -96,8 +72,12 @@ build: docker-compose.yml
 	docker compose build --pull
 
 .PHONY: deploy
+ifeq ($(DEPLOY_ENVIRONMENT),dev)
+deploy: initialize
+else
 deploy: build
-	docker compose up -d 
+endif
+	docker compose up -d --wait --wait-timeout 120
 
 .PHONY: buildprod
 buildprod: docker-compose.yml
@@ -106,25 +86,26 @@ buildprod: docker-compose.yml
 
 .PHONY: initialize
 initialize: build
-	docker compose run --rm server npm run initdb
+	sh deploy/scripts/database maintenance npm run $(if $(filter dev,$(DEPLOY_ENVIRONMENT)),initdb,initdb:prod)
+	@if [ -n "$$DB_ADMIN_USER" ]; then sh deploy/scripts/database grant-access; fi
 
 .PHONY: test-setup
 test-setup: docker-compose.yml
-	docker compose run --rm server bash -c "dropdb --if-exists -h ${DB_HOST} -U ${DB_USER} ${TEST_DB_NAME} && createdb -h db -U ${DB_USER} ${TEST_DB_NAME} && npm run test-setup"
+	docker compose up -d --wait db redis
+	sh deploy/scripts/database prepare-test
 
 .PHONY: test
 test: test-setup
 	docker compose run --rm client npm run test:unit
-	docker compose run --rm server npm run test
+	sh deploy/scripts/database maintenance npm run test
 
 .PHONY: test-server
 test-server: test-setup
-	docker compose run --rm server npm run test
+	sh deploy/scripts/database maintenance npm run test
 
 .PHONY: docker-clean
 docker-clean:
-	docker volume prune -a -f
-	docker compose down
+	docker compose down --remove-orphans
 	docker compose build --pull --no-cache
 
 .PHONY: clean

@@ -1,9 +1,11 @@
 <template>
-  <b-container fluid class="h-100">
-    <p>Selected chat message:</p>
-    <ChatMessage :message="message" :showUsername="showUsername"></ChatMessage>
+  <div class="chat-report">
+    <p class="mb-1 font-weight-bold">Selected chat message</p>
+    <div class="m-0">
+      <ChatMessage :message="message" :showUsername="showUsername" class="mx-0" />
+    </div>
     <div>
-      <p>
+      <p class="mt-2 mb-1">
         If you believe this message violates our
         <b-button variant="link" class="px-0" v-b-toggle="'coc-collapse'">
           code of conduct
@@ -11,7 +13,7 @@
         please submit this report to our administrators.
       </p>
       <b-collapse id="coc-collapse" class="p-2 backdrop">
-        <ul>
+        <ul class="mb-0">
           <li>Abstain from personal attacks or harassment</li>
           <li>
             Abstain from using profanity or offensive language when communicating with your fellow
@@ -21,7 +23,7 @@
         </ul>
       </b-collapse>
     </div>
-  </b-container>
+  </div>
 </template>
 
 <script lang="ts">
@@ -44,6 +46,15 @@ export default class ReportModal extends Vue {
 </script>
 
 <style lang="scss" scoped>
+.chat-report {
+  color: var(--light-shade);
+}
+
+.chat-report :deep(.btn-link) {
+  color: var(--light-accent);
+  text-decoration: underline;
+}
+
 ul {
   list-style: circle !important;
   padding-left: 2rem;

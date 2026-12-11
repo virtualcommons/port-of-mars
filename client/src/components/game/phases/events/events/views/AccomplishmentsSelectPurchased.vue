@@ -10,7 +10,7 @@
             <i>{{ marsEvent.flavorText }}</i>
           </p>
           <p v-if="!completed">
-            <strong>Discard one Accomplishment that you have already purchased.</strong>
+            <strong>Discard one Accomplishment that you have already acquired.</strong>
           </p>
           <p v-else>
             <strong>You chose to discard:</strong>
@@ -19,11 +19,12 @@
       </b-row>
       <b-row align-v="stretch" align-h="center" class="h-75 p-2">
         <b-col v-if="!completed">
-          <div class="h-100 w-100 p-2 scrollable">
+          <div class="event-accomplishment-list h-100 w-100 p-2 scrollable">
             <AccomplishmentCard
               v-for="accomplishment in purchasedAccomplishments"
               :key="accomplishment.id"
               :accomplishment="accomplishment"
+              acquired
               :type="cardType"
               @discardPurchased="stageDiscard(accomplishment)"
             ></AccomplishmentCard>
@@ -33,6 +34,7 @@
           <div class="h-100 w-100 p-2 scrollable">
             <AccomplishmentCard
               :accomplishment="selectedPurchasedAccomplishment"
+              acquired
             ></AccomplishmentCard>
           </div>
         </b-col>
@@ -96,4 +98,10 @@ export default class AccomplishmentsSelectPurchased extends Vue {
 }
 </script>
 
-<style lang="scss" scoped></style>
+<style scoped>
+.event-accomplishment-list {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+}
+</style>

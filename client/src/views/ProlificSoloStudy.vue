@@ -1,7 +1,7 @@
 <template>
-  <div class="backdrop d-flex flex-column justify-content-center align-items-center">
+  <div class="backdrop d-flex flex-column align-items-center">
     <b-progress
-      class="w-100 mb-5 bg-dark"
+      class="w-100 mb-2 bg-dark"
       style="max-width: 1200px"
       height="2rem"
       :max="participantStatus.progress.max"
@@ -13,7 +13,7 @@
         :label="participantStatus.progress.label"
       />
     </b-progress>
-    <b-container class="h-100 solo-dashboard-container content-container p-0" no-gutters>
+    <b-container class="solo-dashboard-container content-container p-0" no-gutters>
       <Splash
         v-if="!started && !isStudyComplete"
         @begin="begin"
@@ -157,6 +157,5 @@ export default class ProlificSoloStudy extends Vue {
 
 .solo-dashboard-container {
   max-width: 1200px;
-  max-height: 700px;
 }
 </style>

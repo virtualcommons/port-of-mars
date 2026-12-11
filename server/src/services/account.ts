@@ -259,40 +259,42 @@ export class AccountService extends BaseService {
       return;
     }
     const verificationUrl = this.createVerificationUrl(u.registrationToken);
-    settings.emailer.sendMail(
-      {
-        from: `Port of Mars <${settings.supportEmail}>`,
-        to: u.email,
-        bcc: settings.supportEmail,
-        subject: "[Port of Mars] Verify your email",
-        // FIXME: convert these to a server-side template
-        text: `Greetings! Someone signed this email address up (${u.email}) to participate in the Port of Mars.
-      If this was you, please complete your registration by going to ${verificationUrl} and clicking on the "Verify" button.
-      If you did not request this, there is no need to take any action and you can safely ignore this message.
+    try {
+      await settings.emailer.sendMail(
+        {
+          from: `Port of Mars <${settings.supportEmail}>`,
+          to: u.email,
+          bcc: settings.supportEmail,
+          subject: "[Port of Mars] Verify your email",
+          text: `Greetings! Someone signed this email address up (${u.email}) to participate in the Port of Mars.
+        If this was you, please complete your registration by going to ${verificationUrl} and clicking on the "Verify" button.
+        If you did not request this, there is no need to take any action and you can safely ignore this message.
 
-      Thanks for participating!
-      the Port of Mars team`,
-        html: `Greetings!
-      <p>Someone signed this email address up (${u.email}) to participate in the Port of Mars.
-      If this was you, please complete your registration by <a href='${verificationUrl}'>going to ${verificationUrl}</a> 
-      and clicking on the "Verify" button.</p>
-      <p>If you did not request this, there is no need to take any action and you can safely ignore this message.</p>
+        Thanks for participating!
+        the Port of Mars team`,
+          html: `Greetings!
+        <p>Someone signed this email address up (${u.email}) to participate in the Port of Mars.
+        If this was you, please complete your registration by <a href='${verificationUrl}'>going to ${verificationUrl}</a>
+        and clicking on the "Verify" button.</p>
+        <p>If you did not request this, there is no need to take any action and you can safely ignore this message.</p>
 
-      <p>
-      Thanks for participating!
-      </p>
-      the Port of Mars team`,
-      },
-      function (err, info) {
-        if (err) {
-          logger.warn(`error : $err`);
-          throw new ServerError(err);
-        } else {
-          logger.info(`Successfully sent? %o`, info);
+        <p>
+        Thanks for participating!
+        </p>
+        the Port of Mars team`,
+        },
+        {
+          template: "verification",
+          variables: { RECIPIENT_EMAIL: u.email, VERIFICATION_URL: verificationUrl },
         }
-      }
-    );
-    return;
+      );
+    } catch (error) {
+      throw new ServerError({
+        code: 502,
+        message: error instanceof Error ? error.message : "Verification email send failed",
+        displayMessage: "Unable to send the verification email. Please try again.",
+      });
+    }
   }
 
   async findUnregisteredUserByRegistrationToken(registrationToken: string): Promise<User | null> {
@@ -304,7 +306,7 @@ export class AccountService extends BaseService {
     if (!validator.isUUID(registrationToken)) {
       throw new ServerError({
         code: 400,
-        message: `Invalid registration token ${registrationToken}`,
+        message: "Invalid registration token",
         displayMessage: `Sorry, your registration token does not appear to be valid. Please try to verify your account again and contact us if this continues.`,
       });
     }
@@ -312,17 +314,13 @@ export class AccountService extends BaseService {
       r = await this.em
         .getRepository(User)
         .update({ id: u.id, registrationToken }, { isVerified: true });
-    } catch (e) {
-      logger.fatal(
-        "error while updating user %s registration token %s",
-        u.username,
-        registrationToken
-      );
+    } catch {
+      logger.warn("Unable to update verification status for user ID %d", u.id);
       throw new ServerError({
         code: 400,
-        error: e as Error,
-        message: `Invalid user and registration token ${u.username}, ${registrationToken}`,
-        displayMessage: `Sorry, your registration token ${registrationToken} does not appear to be valid. Please try to verify your account again and contact us if this continues.`,
+        message: "Unable to update email verification status",
+        displayMessage:
+          "Your verification link could not be used. Please try again or contact support.",
       });
     }
     if (r.affected !== 1) {

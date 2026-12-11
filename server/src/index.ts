@@ -11,7 +11,6 @@ import { Server } from "colyseus";
 import schedule from "node-schedule";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import { Strategy as FacebookStrategy } from "passport-facebook";
 import { Strategy as LocalStrategy } from "passport-local";
 
 import { settings as sharedSettings, isDev, isDevOrStaging } from "@port-of-mars/shared/settings";
@@ -61,30 +60,6 @@ passport.use(
       passReqToCallback: true,
     },
     async function (request: any, accessToken: any, refreshToken: any, profile: any, done: any) {
-      const user = await getServices().account.getOrCreateUser({
-        email: profile.emails[0].value,
-        passportId: profile.id,
-      });
-      return done(null, user);
-    }
-  )
-);
-
-passport.use(
-  new FacebookStrategy(
-    {
-      clientID: settings.facebookAuth.clientId,
-      clientSecret: settings.facebookAuth.clientSecret,
-      callbackURL: `${settings.serverHost}/auth/facebook/callback`,
-      profileFields: ["id", "email"],
-      passReqToCallback: true,
-    },
-    async function (request: any, accessToken: any, refreshToken: any, profile: any, done: any) {
-      if (!profile.emails && !profile.emails[0]) {
-        return done(null, false, {
-          message: "You must use a Facebook account with a verified email address.",
-        });
-      }
       const user = await getServices().account.getOrCreateUser({
         email: profile.emails[0].value,
         passportId: profile.id,

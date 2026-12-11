@@ -1,5 +1,5 @@
 <template>
-  <div class="backdrop d-flex flex-column justify-content-center align-items-center">
+  <div class="backdrop d-flex flex-column align-items-center">
     <p v-if="reconnectTimeout && !isTransitioning && !isGameOver">
       Connection lost. Attempting to reconnect...
     </p>
@@ -15,7 +15,7 @@
         </p>
       </small>
     </b-alert>
-    <b-container class="h-100 dashboard-container content-container p-0" no-gutters>
+    <b-container class="dashboard-container content-container p-0" no-gutters>
       <div v-if="joinFailureReason" class="text-center p-5">
         <p>{{ joinFailureReason }}</p>
       </div>
@@ -312,6 +312,5 @@ export default class ProlificMultiplayerStudy extends Vue {
 @import "@port-of-mars/client/stylesheets/sologame";
 .dashboard-container {
   max-width: 1200px;
-  max-height: 700px;
 }
 </style>

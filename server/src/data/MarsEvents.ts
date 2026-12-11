@@ -70,7 +70,7 @@ const _marsEvents: Array<MarsEventData> = [
   {
     id: "effortsWasted",
     name: "Efforts Wasted",
-    effect: `Each player must discard an Accomplishment that they have already purchased.`,
+    effect: `Each player must discard an Accomplishment that they have already acquired.`,
     flavorText: `"All markets are volatile. The trick is learning how to ride the waves." - The Entrepreneur`,
     clientViewHandler: "ACCOMPLISHMENT_SELECT_PURCHASED" as const,
     duration: 1,

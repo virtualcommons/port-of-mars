@@ -1,12 +1,17 @@
 import { DataSourceOptions, DataSource } from "typeorm";
 import * as fs from "fs";
 
+const username = process.env.DB_USER || "marsmadness";
+const adminUser = process.env.DB_ADMIN_USER || username;
 const postgresConnectionOptions: DataSourceOptions = {
   type: "postgres",
-  host: "db",
+  host: process.env.DB_HOST || "db",
   port: 5432,
-  username: "marsmadness",
-  password: fs.readFileSync("/run/secrets/pom_db_password", "utf8").trim(),
+  username,
+  password: fs
+    .readFileSync(process.env.DB_PASSWORD_FILE || "/run/secrets/pom_db_password", "utf8")
+    .trim(),
+  installExtensions: username === adminUser,
   synchronize: false,
   logging: false,
   entities: ["src/entity/**/*.{js,ts}"],
@@ -15,12 +20,12 @@ const postgresConnectionOptions: DataSourceOptions = {
 
 const appDataSource = new DataSource({
   ...postgresConnectionOptions,
-  database: "port_of_mars",
+  database: process.env.DB_NAME || "port_of_mars",
 });
 
 const testDataSource = new DataSource({
   ...postgresConnectionOptions,
-  database: "pom_testing",
+  database: process.env.TEST_DB_NAME || "pom_testing",
 });
 
 const dataSource = process.env.NODE_ENV === "test" ? testDataSource : appDataSource;

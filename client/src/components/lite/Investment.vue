@@ -95,8 +95,20 @@ export default class Investment extends Vue {
     }
   }
 
+  beforeUnmount() {
+    if (this.enableKeyboard) {
+      window.removeEventListener("keydown", this.handleKeyDown);
+    }
+  }
+
   handleKeyDown(event: KeyboardEvent) {
-    if (!this.state.canInvest) {
+    const target = event.target;
+    if (
+      this.shouldDisableInvest ||
+      event.defaultPrevented ||
+      (target instanceof HTMLElement &&
+        target.closest("button, input, textarea, select, a, [contenteditable]"))
+    ) {
       return;
     }
     if (event.key === "Enter") {

@@ -16,11 +16,11 @@ gameRouter.get("/latest-active", async (req, res, next) => {
     const user = req.user as User;
     const roomId = await getServices().game.getActiveGameRoomId(user.id);
     if (roomId) {
-      logger.info("found active game with roomId %s for user %o", roomId, user);
+      logger.info("Found active game %s for user ID %d", roomId, user.id);
       res.json(roomId);
     } else {
       const message: DashboardMessage = { kind: "danger", message: "Did not find an active game." };
-      logger.info("no game room for user %o", user);
+      logger.info("No game room for user ID %d", user.id);
       res.status(404).json(message);
     }
   } catch (e) {

@@ -1,5 +1,5 @@
-import Vue from "vue";
-import VueRouter, { NavigationGuardNext } from "vue-router";
+import { createRouter, createWebHashHistory, START_LOCATION } from "vue-router";
+import type { RouteRecordRaw } from "vue-router";
 import Admin from "@port-of-mars/client/views/Admin.vue";
 import Overview from "@port-of-mars/client/views/admin/Overview.vue";
 import Games from "@port-of-mars/client/views/admin/Games.vue";
@@ -51,68 +51,87 @@ import {
 } from "@port-of-mars/shared/routes";
 import { StudyMode } from "@port-of-mars/shared/types";
 
-Vue.use(VueRouter);
-
 const ADMIN_META = PAGE_META[ADMIN_PAGE].meta;
 const FREE_PLAY_LOBBY_META = PAGE_META[FREE_PLAY_LOBBY_PAGE].meta;
 
-const router = new VueRouter({
-  mode: "hash",
-  routes: [
-    {
-      ...PAGE_META[ADMIN_PAGE],
-      component: Admin,
-      children: [
-        { path: "", name: "Admin", redirect: { name: "AdminOverview" }, meta: ADMIN_META },
-        { path: "overview", name: "AdminOverview", component: Overview, meta: ADMIN_META },
-        { path: "games", name: "AdminGames", component: Games, meta: ADMIN_META },
-        { path: "rooms", name: "AdminRooms", component: Rooms, meta: ADMIN_META },
-        { path: "reports", name: "AdminReports", component: Reports, meta: ADMIN_META },
-        { path: "settings", name: "AdminSettings", component: Settings, meta: ADMIN_META },
-        { path: "studies", name: "AdminStudies", component: Studies, meta: ADMIN_META },
-      ],
-    },
-    { ...PAGE_META[LOGIN_PAGE], component: Login },
-    {
-      path: PAGE_META[FREE_PLAY_LOBBY_PAGE].path,
-      meta: PAGE_META[FREE_PLAY_LOBBY_PAGE].meta,
-      component: FreePlayLobby,
-      children: [
-        {
-          path: "",
-          name: FREE_PLAY_LOBBY_PAGE,
-          component: LobbyRoomList,
-          meta: FREE_PLAY_LOBBY_META,
-        },
-        {
-          path: "room/:id",
-          name: "FreePlayLobbyRoom",
-          component: LobbyRoom,
-          meta: FREE_PLAY_LOBBY_META,
-          props: true,
-        },
-      ],
-    },
-    { ...PAGE_META[TOURNAMENT_LOBBY_PAGE], component: TournamentLobby },
-    { ...PAGE_META[TOURNAMENT_DASHBOARD_PAGE], component: TournamentDashboard },
-    { ...PAGE_META[GAME_PAGE], component: Game },
-    { ...PAGE_META[SOLO_GAME_PAGE], component: SoloGame },
-    { ...PAGE_META[LEADERBOARD_PAGE], component: Leaderboard },
-    { ...PAGE_META[PLAYER_HISTORY_PAGE], component: PlayerHistory },
-    { ...PAGE_META[CONSENT_PAGE], component: Consent },
-    { ...PAGE_META[VERIFY_PAGE], component: Verify },
-    { ...PAGE_META[MANUAL_PAGE], component: Manual },
-    { ...PAGE_META[HOME_PAGE], component: Home },
-    { ...PAGE_META[ABOUT_PAGE], component: Home },
-    { ...PAGE_META[PRIVACY_PAGE], component: Privacy },
-    { ...PAGE_META[PROFILE_PAGE], component: Profile },
-    { ...PAGE_META[PROLIFIC_SOLO_STUDY_PAGE], component: ProlificSoloStudy },
-    { ...PAGE_META[PROLIFIC_MULTIPLAYER_STUDY_PAGE], component: ProlificMultiplayerStudy },
-    {
-      ...PAGE_META[PROLIFIC_INTERACTIVE_STUDY_PAGE],
-      component: ProlificInteractiveStudy,
-    },
-  ],
+const routes: RouteRecordRaw[] = [
+  {
+    ...PAGE_META[ADMIN_PAGE],
+    component: Admin,
+    children: [
+      { path: "", name: "Admin", redirect: { name: "AdminOverview" }, meta: ADMIN_META },
+      { path: "overview", name: "AdminOverview", component: Overview, meta: ADMIN_META },
+      { path: "games", name: "AdminGames", component: Games, meta: ADMIN_META },
+      { path: "rooms", name: "AdminRooms", component: Rooms, meta: ADMIN_META },
+      { path: "reports", name: "AdminReports", component: Reports, meta: ADMIN_META },
+      { path: "settings", name: "AdminSettings", component: Settings, meta: ADMIN_META },
+      { path: "studies", name: "AdminStudies", component: Studies, meta: ADMIN_META },
+    ],
+  },
+  { ...PAGE_META[LOGIN_PAGE], component: Login },
+  {
+    path: PAGE_META[FREE_PLAY_LOBBY_PAGE].path,
+    meta: PAGE_META[FREE_PLAY_LOBBY_PAGE].meta,
+    component: FreePlayLobby,
+    children: [
+      {
+        path: "",
+        name: FREE_PLAY_LOBBY_PAGE,
+        component: LobbyRoomList,
+        meta: FREE_PLAY_LOBBY_META,
+      },
+      {
+        path: "room/:id",
+        name: "FreePlayLobbyRoom",
+        component: LobbyRoom,
+        meta: FREE_PLAY_LOBBY_META,
+        props: true,
+      },
+    ],
+  },
+  { ...PAGE_META[TOURNAMENT_LOBBY_PAGE], component: TournamentLobby },
+  { ...PAGE_META[TOURNAMENT_DASHBOARD_PAGE], component: TournamentDashboard },
+  { ...PAGE_META[GAME_PAGE], component: Game },
+  { ...PAGE_META[SOLO_GAME_PAGE], component: SoloGame },
+  {
+    ...PAGE_META[LEADERBOARD_PAGE],
+    component: Leaderboard,
+    props: route => ({ showSolo: route.query.showSolo === "true" }),
+  },
+  { ...PAGE_META[PLAYER_HISTORY_PAGE], component: PlayerHistory },
+  { ...PAGE_META[CONSENT_PAGE], component: Consent },
+  { ...PAGE_META[VERIFY_PAGE], component: Verify },
+  { ...PAGE_META[MANUAL_PAGE], component: Manual },
+  { ...PAGE_META[HOME_PAGE], component: Home },
+  { ...PAGE_META[ABOUT_PAGE], component: Home },
+  { ...PAGE_META[PRIVACY_PAGE], component: Privacy },
+  { ...PAGE_META[PROFILE_PAGE], component: Profile },
+  { ...PAGE_META[PROLIFIC_SOLO_STUDY_PAGE], component: ProlificSoloStudy },
+  { ...PAGE_META[PROLIFIC_MULTIPLAYER_STUDY_PAGE], component: ProlificMultiplayerStudy },
+  {
+    ...PAGE_META[PROLIFIC_INTERACTIVE_STUDY_PAGE],
+    component: ProlificInteractiveStudy,
+  },
+];
+
+// Router 4 otherwise calls Vue 2 class constructors as lazy route loaders.
+function markLegacyRouteComponents(records: RouteRecordRaw[]) {
+  for (const record of records) {
+    const component = record.component;
+    if (typeof component === "function" && "cid" in component && !("displayName" in component)) {
+      Object.defineProperty(component, "displayName", {
+        value: component.name,
+        configurable: true,
+      });
+    }
+    if (record.children) markLegacyRouteComponents(record.children);
+  }
+}
+
+markLegacyRouteComponents(routes);
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes,
 });
 
 function isFreePlayEnabled() {
@@ -139,63 +158,46 @@ function prolificParticipantMode(): StudyMode | null {
   return store.getters.prolificParticipantMode;
 }
 
-function prolificStudyPageForMode(mode: StudyMode) {
-  if (mode === "solo") {
-    return PROLIFIC_SOLO_STUDY_PAGE;
-  } else if (mode === "multiplayer") {
-    return PROLIFIC_MULTIPLAYER_STUDY_PAGE;
-  } else if (mode === "interactive") {
-    return PROLIFIC_INTERACTIVE_STUDY_PAGE;
-  }
-}
+const prolificStudyPageForMode = {
+  solo: PROLIFIC_SOLO_STUDY_PAGE,
+  multiplayer: PROLIFIC_MULTIPLAYER_STUDY_PAGE,
+  interactive: PROLIFIC_INTERACTIVE_STUDY_PAGE,
+} satisfies Record<StudyMode, string>;
 
-router.beforeEach((to: any, from: any, next: NavigationGuardNext) => {
-  if (from === VueRouter.START_LOCATION) {
-    console.log("initializing store");
-    store
-      .dispatch("init")
-      .then(user => {
-        console.log("store init returned user: ", user);
-        next();
-      })
-      .catch(e => {
-        console.error("Unable to initialize store: ", e);
-      });
-  } else {
-    next();
+let initialStatus: Promise<unknown> | undefined;
+router.beforeEach(async (_to, from) => {
+  if (from === START_LOCATION) {
+    initialStatus ??= store.dispatch("init").catch(error => {
+      initialStatus = undefined;
+      throw error;
+    });
+    await initialStatus;
   }
 });
 
-router.beforeEach((to: any, from: any, next: NavigationGuardNext) => {
-  // make sure that prolific participants are only able to access their own study page
-  const mode = prolificParticipantMode();
-  if (!mode) {
-    return next();
-  }
-  const pageName = prolificStudyPageForMode(mode);
-  if (to.name === pageName) {
-    return next();
-  }
-  return next({ name: pageName });
-});
-
-router.beforeEach((to: any, from: any, next: NavigationGuardNext) => {
-  // somewhat ugly but alternatives are worse, consider cleaning up the whole router
-  // setup at some point as its been gradually outgrowing the original design
+router.beforeEach(to => {
   if (to.meta.requiresAuth && !isAuthenticated()) {
-    next({ name: LOGIN_PAGE });
-  } else if (to.meta.requiresConsent && !hasConsented()) {
-    next({ name: CONSENT_PAGE });
-  } else if (to.meta.requiresAdmin && !isAdmin()) {
-    next({ name: HOME_PAGE });
-  } else if (to.meta.requiresTournamentEnabled && !isTournamentEnabled()) {
-    next({ name: HOME_PAGE });
-  } else if (to.meta.requiresFreePlayEnabled && !isFreePlayEnabled()) {
-    next({ name: HOME_PAGE });
-  } else if (to.name === LOGIN_PAGE && isAuthenticated()) {
-    next({ name: HOME_PAGE });
-  } else {
-    next();
+    return { name: LOGIN_PAGE };
+  }
+  if (to.meta.requiresConsent && !hasConsented()) {
+    return { name: CONSENT_PAGE };
+  }
+
+  const mode = prolificParticipantMode();
+  if (mode) {
+    const allowedPage = hasConsented() ? prolificStudyPageForMode[mode] : CONSENT_PAGE;
+    if (to.name !== allowedPage) {
+      return { name: allowedPage };
+    }
+  }
+
+  if (
+    (to.meta.requiresAdmin && !isAdmin()) ||
+    (to.meta.requiresTournamentEnabled && !isTournamentEnabled()) ||
+    (to.meta.requiresFreePlayEnabled && !isFreePlayEnabled()) ||
+    (to.name === LOGIN_PAGE && isAuthenticated())
+  ) {
+    return { name: HOME_PAGE };
   }
 });
 

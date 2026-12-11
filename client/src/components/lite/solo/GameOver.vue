@@ -77,7 +77,7 @@ export default class GameOver extends Vue {
   }
 
   gotoHighScorePage() {
-    this.$router.push({ name: LEADERBOARD_PAGE, params: { showSolo: true } as any });
+    this.$router.push({ name: LEADERBOARD_PAGE, query: { showSolo: "true" } });
   }
 }
 </script>

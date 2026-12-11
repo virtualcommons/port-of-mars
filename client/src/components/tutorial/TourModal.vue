@@ -35,7 +35,7 @@
         </li>
         <li>
           <p class="lead">
-            (b) purchase <code>Influence Resources</code> in specific disciplines:
+            (b) gain <code>Influence Resources</code> in specific disciplines:
             <b>Culture, Finance, Government, Legacy, and Science</b>.
           </p>
         </li>
@@ -49,8 +49,8 @@
         </li>
         <li>
           Invest your time blocks or trade to earn <code>Influence Resources</code> and use them to
-          purchase <code>Accomplishments</code>to win the game. You earn
-          <code>Victory Points</code> for each <code>Accomplishment</code> that you purchase. Be the
+          acquire <code>Accomplishments</code> to win the game. You earn
+          <code>Victory Points</code> for each <code>Accomplishment</code> that you acquire. Be the
           player with the most points at the end of the game to win.
         </li>
       </ol>

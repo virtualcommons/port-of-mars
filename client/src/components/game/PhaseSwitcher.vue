@@ -1,9 +1,9 @@
 <template>
-  <b-row class="h-100 w-100 m-0 p-0">
+  <div class="phase-switcher">
     <transition name="component-fade" mode="out-in">
       <component :is="phase[gamePhase]"></component>
     </transition>
-  </b-row>
+  </div>
 </template>
 
 <script lang="ts">
@@ -45,35 +45,40 @@ export default class Phases extends Vue {
 </script>
 
 <style lang="scss" scoped>
-.component-fade-enter-active {
-  animation: fade-in 0.5s;
+:deep(.phase-panel) {
+  min-width: 0;
 }
 
-.component-fade-leave-active {
-  animation: fade-out 0.5s;
+:deep(.phase-card-list) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+}
+
+:deep(.phase-heading) {
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--light-shade-05);
+  color: var(--light-shade);
+  border-bottom: 1px solid var(--light-shade-25);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.component-fade-enter-active {
+  animation: fade-in 0.15s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .component-fade-enter-active {
+    animation: none;
+  }
 }
 
 @keyframes fade-in {
-  0% {
+  from {
     opacity: 0;
-    transform: translateX(-20px);
-  }
-
-  100% {
-    opacity: 100%;
-    transform: translateX(0);
-  }
-}
-
-@keyframes fade-out {
-  0% {
-    opacity: 100;
-    transform: translateX(0px);
-  }
-
-  100% {
-    opacity: 0%;
-    transform: translateX(20px);
   }
 }
 </style>

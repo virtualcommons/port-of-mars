@@ -4,7 +4,7 @@ import { Phase, RESEARCHER } from "@port-of-mars/shared/types";
 const steps: Array<Step> = [
   {
     target: ".tour-purchase",
-    content: `Now that we have invested and traded, it's time to purchase Accomplishments.`,
+    content: `Now that we have invested and traded, it's time to acquire Accomplishments.`,
     params: {
       placement: RIGHT,
     },
@@ -38,8 +38,8 @@ const steps: Array<Step> = [
   },
   {
     target: ".tour-purchase-action",
-    content: `Accomplishments that you can purchase have an orange header and are moved to the top.
-        Try purchasing one now!`,
+    content: `Look for the green border and Can acquire label on cards you can afford.
+        Try acquiring one now!`,
     params: {
       placement: TOP,
     },
@@ -51,7 +51,7 @@ const steps: Array<Step> = [
   },
   {
     target: ".tour-ready-to-advance-button",
-    content: `Click the Ready to Advance button when you are done purchasing Accomplishments. `,
+    content: `Click the Ready to Advance button when you are done acquiring Accomplishments. `,
     params: {
       placement: LEFT,
     },

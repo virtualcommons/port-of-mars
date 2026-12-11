@@ -632,7 +632,7 @@ export class GameState
       costArray.push(`System Health ${systemHealth}`);
     }
     const cost = costArray.length > 0 ? `Cost(s): ${costArray.join(", ")}.` : "";
-    const message = `The ${role} purchased an accomplishment: ${label}. ${cost} ${victoryPoints} points were added to the ${role}'s score.`;
+    const message = `The ${role} acquired an accomplishment: ${label}. ${cost} ${victoryPoints} points were added to the ${role}'s score.`;
     const category: string = MarsLogCategory.purchaseAccomplishment;
     const performedBy: ServerRole = SERVER;
     this.players[role].purchaseAccomplishment(accomplishment);
