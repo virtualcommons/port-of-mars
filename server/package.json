@@ -71,7 +71,7 @@
     "@colyseus/schema": "^1.0.46",
     "@sentry/node": "^7.119.2",
     "async-mutex": "^0.4.0",
-    "colyseus": "^0.14.24",
+    "colyseus": "^0.18.12",
     "commander": "^9.0.0",
     "connect-redis": "^6.0.0",
     "cookie-parser": "^1.4.7",
