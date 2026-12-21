@@ -23,6 +23,10 @@ https://github.com/virtualcommons/port-of-mars/wiki/Developer-Documentation
 
 Run `./configure dev` as the user who owns the checkout and its key files, then run `make deploy`. In development, deploy creates the application database when needed, runs pending migrations, and adds missing fixtures and the initial freeplay round. Repeat deploys preserve existing fixture rows and freeplay rounds. `make initialize` runs just the database setup after building the images.
 
+The first PostgreSQL 18 development deploy bootstraps a fresh cluster under `docker/data-pg18/`. To carry over an existing PostgreSQL 15 database, run `make backup` against the running PostgreSQL 15 service before deploying with the new configuration.
+
+After the PostgreSQL 18 deploy, run `make restore BACKUP=<backup-directory> RESTORE_DB=port_of_mars_restored`. If you use separate administrator and runtime roles, run `make grant-db-access DB_NAME=port_of_mars_restored`. Then set `DB_NAME=port_of_mars_restored` in `.env` and run `make deploy` again. Keep the original `docker/data/` directory until you verify the restored database.
+
 Source edits are visible in the running dev containers. Run `make deploy` after changing dependency manifests or build configuration so the images pick up those changes.
 
 Use `docker compose logs -f client server` to follow application logs and `docker compose exec server npm run sql` to open the PostgreSQL shell.

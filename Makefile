@@ -1,4 +1,3 @@
-DB_DATA_PATH=docker/data
 DATA_DUMP_PATH=docker/dump
 APP_UID ?= $(shell id -u)
 APP_GID ?= $(shell id -g)
@@ -13,14 +12,22 @@ include config.mk
 include .env
 endif
 
+ifeq ($(DEPLOY_ENVIRONMENT),dev)
+DB_STORAGE_PATH=docker/data-pg18
+DB_DATA_PATH=$(DB_STORAGE_PATH)/18/docker
+else
+DB_DATA_PATH=docker/data
+DB_STORAGE_PATH=$(DB_DATA_PATH)
+endif
+
 POM_SECRETS_ROOT ?= ./docker/secrets
 
 .EXPORT_ALL_VARIABLES:
 # Compose must read the release label written by release-version from .env.
 unexport SHARED_RELEASE_VERSION
 
-$(DB_DATA_PATH):
-	mkdir -p "$(DB_DATA_PATH)"
+$(DB_STORAGE_PATH):
+	mkdir -p -m 0755 "$@"
 
 $(DATA_DUMP_PATH):
 	mkdir -p $(DATA_DUMP_PATH)
@@ -58,7 +65,7 @@ grant-db-access:
 release-version: .env
 	$(ENVREPLACE) SHARED_RELEASE_VERSION $$(git describe --tags --abbrev=1) .env
 
-docker-compose.yml: base.yml $(DEPLOY_ENVIRONMENT).yml config.mk $(DB_DATA_PATH) $(DATA_DUMP_PATH) secrets release-version
+docker-compose.yml: base.yml $(DEPLOY_ENVIRONMENT).yml config.mk $(DB_STORAGE_PATH) $(DATA_DUMP_PATH) secrets release-version
 	case "$(DEPLOY_ENVIRONMENT)" in \
 	  dev|staging|prod) \
 	    staging=$$(mktemp "$@.XXXXXX") || exit 1; \
