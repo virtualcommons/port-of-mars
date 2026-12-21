@@ -1,53 +1,48 @@
 <template>
-  <b-row class="h-100 w-100 p-0 m-0 tour-invest-action">
+  <b-row class="w-100 m-0 tour-invest-action">
     <!-- invest -->
-    <b-col cols="8" class="d-flex flex-column h-100 w-100 light-shade-25-partition">
+    <b-col cols="12" md="7" class="phase-panel mb-2 px-1">
       <!-- timeblocks header -->
-      <b-row class="h-auto w-100 mx-auto p-3 tour-time-blocks header">
-        <p class="mx-2 my-auto">Time Blocks</p>
+      <div class="d-flex flex-shrink-0 align-items-center phase-heading tour-time-blocks">
+        <h2 class="h6 mr-2 mb-0 text-nowrap">Time Blocks</h2>
         <TimeBlockMeter
           :totalTimeBlocks="totalTimeBlocks"
-          :usedTimeBlocks="remainingTimeBlocks"
+          :remainingTimeBlocks="remainingTimeBlocks"
           class="meter my-auto"
         />
-        <span class="mx-2 my-auto"
+        <span class="ml-2 text-nowrap"
           >{{ remainingTimeBlocks }}
           <b-icon-clock-fill class="mx-2" scale="1.3"></b-icon-clock-fill>
         </span>
-      </b-row>
+      </div>
       <!-- influences -->
-      <!-- Investment cards are not nested in a b-col because we want to
-      align cards in a row, not column -->
-      <b-row align-h="around" class="flex-grow-1 w-100 mx-auto my-3 p-2 tour-invest backdrop">
+      <div class="tour-invest investment-grid mt-2">
         <InvestmentCard
           v-for="investment in investments"
           :key="investment.name"
           v-bind="investment"
-          @update="investTimeBlocks"
           :remainingTimeBlocks="remainingTimeBlocks"
-          class="my-1"
-        ></InvestmentCard>
-      </b-row>
+          @update="investTimeBlocks"
+          class="w-100"
+        />
+      </div>
     </b-col>
     <!-- purchasable accomplishments -->
-    <b-col cols="4" class="d-flex flex-column h-100 w-100">
+    <b-col cols="12" md="5" class="phase-panel px-1">
       <!-- header -->
-      <b-row class="h-auto w-100 mx-auto p-3 justify-content-center header">
-        <p class="mx-2 my-auto">Accomplishments</p>
-      </b-row>
+      <h2 class="phase-heading">Accomplishments</h2>
       <!-- accomplishments -->
-      <b-row class="flex-grow-1 w-100 mx-auto my-3 p-2 backdrop">
-        <b-col>
-          <div class="h-100 p-2 scrollable">
-            <AccomplishmentCard
-              v-for="accomplishment in purchasableAccomplishments"
-              :key="accomplishment.id"
-              :accomplishment="accomplishment"
-              :enableModal="true"
-            ></AccomplishmentCard>
-          </div>
-        </b-col>
-      </b-row>
+      <p v-if="purchasableAccomplishments.length === 0" class="m-2">
+        No accomplishments available.
+      </p>
+      <div v-else class="accomplishment-list phase-card-list mt-2">
+        <AccomplishmentCard
+          v-for="accomplishment in purchasableAccomplishments"
+          :key="accomplishment.id"
+          :accomplishment="accomplishment"
+          :enableModal="true"
+        />
+      </div>
     </b-col>
   </b-row>
 </template>
@@ -56,10 +51,9 @@
 import { Component, Inject, Prop, Vue } from "vue-property-decorator";
 import {
   AccomplishmentData,
+  Investment,
   InvestmentData,
   INVESTMENTS,
-  Resource,
-  ResourceCostData,
   Role,
 } from "@port-of-mars/shared/types";
 import { AbstractGameAPI } from "@port-of-mars/client/api/pom/game/types";
@@ -67,7 +61,6 @@ import TimeBlockMeter from "./investment/TimeBlockMeter.vue";
 import InvestmentCard from "./investment/InvestmentCard.vue";
 import { canPurchaseAccomplishment } from "@port-of-mars/shared/validation";
 import AccomplishmentCard from "@port-of-mars/client/components/game/accomplishments/AccomplishmentCard.vue";
-import _ from "lodash";
 import { PlayerClientData, ROLE_TO_INVESTMENT_DATA } from "@port-of-mars/shared/game/client/state";
 
 @Component({
@@ -82,8 +75,6 @@ export default class Investments extends Vue {
 
   @Prop() role!: Role;
 
-  // called synchronously after Vue instance created
-
   /**
    * Get local player's pending investments in
    * system health, science, government, legacy, culture, finance
@@ -91,9 +82,6 @@ export default class Investments extends Vue {
   get pendingInvestments(): InvestmentData {
     return this.$tstore.getters.player.pendingInvestments;
   }
-
-  // called after Vue instance destroyed
-  // all directives of the Vue instance have been unbound,
 
   /**
    * Get local player.
@@ -110,29 +98,12 @@ export default class Investments extends Vue {
   }
 
   /**
-   * Get local player's purchased accomplishments.
-   */
-  get purchasedAccomplishments() {
-    return this.$tstore.getters.player.accomplishments.purchased;
-  }
-
-  /**
    * Get local player's costs for influences.
    */
-  get investments(): any {
-    const p = this.$tstore.getters.player;
-
-    console.log(
-      ROLE_TO_INVESTMENT_DATA[p.role].map(name => ({
-        name,
-        cost: p.costs[name],
-        pendingInvestment: this.pendingInvestments[name],
-      }))
-    );
-    // get influence costs base on local player's role
-    return ROLE_TO_INVESTMENT_DATA[p.role].map(name => ({
+  get investments() {
+    return ROLE_TO_INVESTMENT_DATA[this.player.role].map(name => ({
       name,
-      cost: p.costs[name],
+      cost: this.player.costs[name],
       pendingInvestment: this.pendingInvestments[name],
     }));
   }
@@ -159,65 +130,70 @@ export default class Investments extends Vue {
   }
 
   /**
-   * Get local player's costs for influences.
+   * Get local player's remaining time blocks after pending investments.
    */
   get remainingTimeBlocks(): number {
     return this.calculateRemainingTimeBlocks(this.pendingInvestments);
   }
 
-  // available: data observation, computed properties, methods, watch/event callbacks
   created() {
-    // reset pending investments to 0
     this.api.resetPendingInvestments();
+    if (this.player.isCompulsivePhilanthropist) {
+      const units = Math.floor(this.totalTimeBlocks / this.player.costs.systemHealth);
+      this.investTimeBlocks({ name: "systemHealth", units });
+    }
   }
 
-  // all event listeners have been removed, and all child Vue instances have also been destroyed
   destroyed() {
     this.api.resetPendingInvestments();
   }
 
   /**
    * Remaining time blocks = (Total time block available) - (Local player's current
-   * investments for each influence)
-   * @param pendingInvestments Cost of eac influence
+   * investments in resources and system health).
    */
-  calculateRemainingTimeBlocks(pendingInvestments: ResourceCostData): number {
-    const p = this.$tstore.getters.player;
-    const timeBlocks = p.timeBlocks;
-
-    const costs = p.costs;
-    const difference =
-      timeBlocks -
-      _.reduce(
-        INVESTMENTS,
-        (tot, investment) => tot + pendingInvestments[investment] * costs[investment],
+  calculateRemainingTimeBlocks(pendingInvestments: InvestmentData): number {
+    return (
+      this.totalTimeBlocks -
+      INVESTMENTS.reduce(
+        (total, name) => total + pendingInvestments[name] * this.player.costs[name],
         0
-      );
-    return difference;
+      )
+    );
   }
 
-  /**
-   * Invest time blocks into a resource.
-   * @param investment Time block investment into a resource.
-   */
-  investTimeBlocks(investment: { name: Resource; units: number; cost: number }) {
-    const pendingInvestments = _.clone(this.pendingInvestments);
-    pendingInvestments[investment.name] = investment.units;
-    if (investment.units >= 0 && this.calculateRemainingTimeBlocks(pendingInvestments) >= 0) {
-      const data = {
-        investment: investment.name,
-        units: pendingInvestments[investment.name],
+  investTimeBlocks({ name, units }: { name: Investment; units: number }) {
+    const pendingInvestments = { ...this.pendingInvestments, [name]: units };
+    if (units >= 0 && this.calculateRemainingTimeBlocks(pendingInvestments) >= 0) {
+      this.api.investPendingTimeBlocks({
+        investment: name,
+        units,
         role: this.$tstore.state.role,
-      };
-      this.api.investPendingTimeBlocks(data);
+      });
     }
   }
 }
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
+.investment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+}
+
+.tour-invest-action .accomplishment-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+@media (max-width: 575px) {
+  .tour-invest-action .accomplishment-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+}
+
 .meter {
-  flex: 1;
+  min-width: 0;
   overflow-x: hidden;
 }
 </style>

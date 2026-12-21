@@ -1,32 +1,30 @@
 <template>
-  <b-row
-    class="h-100 my-2 flex-column justify-content-center align-items-start"
-    style="color: rgb(34, 26, 27)"
-  >
-    <b-col class="w-100 py-0 my-0">
-      <p class="py-0 my-0 title">Round</p>
-      <p class="subtitle">
-        {{ roundNumber }}
-      </p>
-      <p class="py-0 my-0 title">Current Phase</p>
-      <p class="py-0 my-0 phase-number">{{ phaseNumber + 1 }} of 6</p>
-      <p class="subtitle">{{ phaseText }}</p>
-      <p class="py-0 my-0 title">Phase Countdown</p>
-      <p :class="countdownStyling">{{ timeRemaining }}</p>
-      <b-button
-        @click="submitDone"
-        variant="light"
-        squared
-        class="tour-ready-to-advance-button"
-        ref="ready"
-        v-if="!playerReady"
-        id="#ready"
-      >
-        Ready to Advance
-      </b-button>
-      <b-button squared @click="submitCancel" v-else variant="danger"> Cancel Readiness </b-button>
-    </b-col>
-  </b-row>
+  <div class="game-information">
+    <dl class="game-status mb-0">
+      <div>
+        <dt>Round</dt>
+        <dd>{{ roundNumber }}</dd>
+      </div>
+      <div>
+        <dt>Time left</dt>
+        <dd :class="countdownStyling">{{ timeRemaining }}</dd>
+      </div>
+      <div class="phase-status">
+        <dt>Phase {{ phaseNumber + 1 }} of 6</dt>
+        <dd>{{ phaseText }}</dd>
+      </div>
+    </dl>
+    <b-button
+      v-if="!playerReady"
+      squared
+      variant="light"
+      class="tour-ready-to-advance-button"
+      @click="submitDone"
+    >
+      Ready to Advance
+    </b-button>
+    <b-button v-else squared variant="danger" @click="submitCancel">Cancel Readiness</b-button>
+  </div>
 </template>
 
 <script lang="ts">
@@ -107,85 +105,42 @@ export default class GameInformation extends Vue {
 </script>
 
 <style lang="scss" scoped>
-button {
-  @include space-button;
-  font-size: $font-med;
-  font-weight: $bold !important;
+.game-information {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.25rem;
+  text-align: left;
 }
 
-button.ready-button,
-button.cancel-button {
-  position: relative;
-  overflow: hidden;
-}
+.game-status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr));
+  gap: 0.25rem 0.5rem;
 
-button.ready-button {
-  border: 0.125rem solid $light-accent;
-  color: $dark-shade;
-  background-color: $light-accent;
-}
+  dt {
+    color: var(--light-accent);
+    font-size: 0.75rem;
+  }
 
-button.cancel-button {
-  border: 0.125rem solid $light-shade;
-  color: $dark-shade;
-  background-color: $light-shade;
-}
-
-button.ready-button:after {
-  animation: glint 5s linear 0s infinite forwards;
-  //animation: name duration timing-function delay iteration-count direction fill-mode;
-
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-
-  background: linear-gradient(to bottom, transparent, rgba(240, 218, 177, 0.5), 50%, transparent);
-  transform: rotateZ(120deg) translate(-1em, 4em);
-  @keyframes glint {
-    10%,
-    100% {
-      transform: rotateZ(120deg) translate(0, -5em);
-    }
+  dd {
+    margin: 0;
+    color: var(--light-shade);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 }
 
-.title {
-  color: $light-shade-5;
-  font-size: $font-med;
-  font-weight: $bold;
+.phase-status {
+  grid-column: 1 / -1;
 }
 
-.subtitle {
-  color: $light-shade;
-  font-size: $font-large;
-  font-weight: $bold;
-}
-
-.phase-number {
-  color: $light-shade;
-  font-size: $font-med;
-  font-weight: $bold;
-}
-
-.countdown {
-  color: $light-shade;
-  font-size: $font-large;
-  transition: all 0.15s ease-in-out;
+button {
+  font-weight: 700;
+  min-height: 2.25rem;
 }
 
 .blink-timer {
-  animation: blinker 0.5s linear 5;
-  color: $status-red;
-  font-size: $font-large;
-  font-weight: $bold;
-}
-
-@keyframes blinker {
-  50% {
-    opacity: 0;
-  }
+  color: $status-red !important;
 }
 </style>

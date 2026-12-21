@@ -1,36 +1,35 @@
 <template>
-  <b-row class="justify-content-center w-100 my-2 p-0">
-    <b-col class="p-0" cols="3">
-      <button
-        v-b-tooltip.hover.top="'Phase Information'"
-        :class="buttonClass(view.PhaseInformation)"
-        class="hud-button"
-        @click="switchCurrentView(view.PhaseInformation)"
-      >
-        <b-icon-info-lg scale="1.5"></b-icon-info-lg>
-      </button>
-    </b-col>
-    <b-col cols="3">
-      <button
-        v-b-tooltip.hover.top="'Active Events'"
-        :class="buttonClass(view.ActiveEvents)"
-        class="hud-button"
-        @click="switchCurrentView(view.ActiveEvents)"
-      >
-        <b-icon-cloud-lightning-rain scale="1.5"></b-icon-cloud-lightning-rain>
-      </button>
-    </b-col>
-    <b-col cols="3">
-      <b-button
-        class="hud-button"
-        v-b-tooltip.hover.top="'Game Manual'"
-        :to="manual"
-        target="_blank"
-      >
-        <b-icon-question-lg scale="1.2" shift-v="-5"></b-icon-question-lg>
-      </b-button>
-    </b-col>
-  </b-row>
+  <div class="hud-buttons">
+    <button
+      type="button"
+      class="hud-button"
+      v-b-tooltip.hover="'Phase Information'"
+      aria-label="Phase Information"
+      :aria-pressed="currentView === view.PhaseInformation"
+      @click="switchCurrentView(view.PhaseInformation)"
+    >
+      <b-icon-info-lg aria-hidden="true" />
+    </button>
+    <button
+      type="button"
+      class="hud-button"
+      v-b-tooltip.hover="'Active Events'"
+      aria-label="Active Events"
+      :aria-pressed="currentView === view.ActiveEvents"
+      @click="switchCurrentView(view.ActiveEvents)"
+    >
+      <b-icon-cloud-lightning-rain aria-hidden="true" />
+    </button>
+    <b-button
+      class="hud-button"
+      v-b-tooltip.hover="'Game Manual'"
+      aria-label="Game Manual"
+      :to="manual"
+      target="_blank"
+    >
+      <b-icon-question-lg aria-hidden="true" />
+    </b-button>
+  </div>
 </template>
 
 <script lang="ts">
@@ -58,34 +57,31 @@ export default class HUDRightButtons extends Vue {
   switchCurrentView(view: HUDRightView) {
     this.api.setHUDRightView(view);
   }
-
-  buttonClass(buttonViewOption: HUDRightView) {
-    return buttonViewOption === this.currentView ? "selected" : "";
-  }
 }
 </script>
 
 <style lang="scss" scoped>
+.hud-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
 .hud-button {
-  @include reset-button;
-  height: 3rem;
-  width: 3rem;
-  @include reset-padding-margin;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--light-shade-25);
   border-radius: 50%;
-  font-size: $font-med;
-  font-weight: $bold !important;
-  text-align: center;
-  color: $light-shade;
-  border: 0.125rem solid $light-shade;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+  color: var(--light-shade);
+  background: transparent;
 
-  &:disabled {
-    opacity: 0.5;
-  }
-
-  &.selected {
-    color: $dark-shade;
-    background-color: $light-shade;
+  &:hover,
+  &[aria-pressed="true"] {
+    color: var(--dark-shade);
+    background: var(--light-shade);
   }
 }
 </style>

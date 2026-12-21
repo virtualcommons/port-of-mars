@@ -66,13 +66,13 @@ export function getPagePath(page: Page): string {
   return `/#${PAGE_META[page].path}`;
 }
 
-export interface RouteMeta {
+export type RouteMeta = {
   requiresAuth: boolean;
   requiresConsent?: boolean;
   requiresAdmin?: boolean;
   requiresTournamentEnabled?: boolean;
   requiresFreePlayEnabled?: boolean;
-}
+};
 
 export interface Route {
   path: string;

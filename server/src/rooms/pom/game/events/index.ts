@@ -474,13 +474,13 @@ export class AddedSystemHealthContributions extends KindOnlyGameEvent {
     );
     if (game.systemHealthTaken() < 0) {
       game.log(
-        `${game.systemHealthTaken()} System Health was subtracted because players purchased Accomplishments that cost System Health.`,
+        `${game.systemHealthTaken()} System Health was subtracted because players acquired Accomplishments that cost System Health.`,
         MarsLogCategory.systemHealthContributions
       );
     }
     game.log(
       `At the end of Round ${game.round}, System Health is ${game.systemHealth} after accounting for 
-    contributions and purchased Accomplishments that decrease System Health.`,
+    contributions and acquisitions that decrease System Health.`,
       MarsLogCategory.systemHealth
     );
   }

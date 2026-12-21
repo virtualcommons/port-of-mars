@@ -1,16 +1,21 @@
 <template>
-  <div class="c-profilemenu tour-profile-menu" :style="position">
-    <button @click="toggle" class="toggle tour-profile-menu-toggle">
+  <div class="c-profilemenu tour-profile-menu">
+    <button
+      type="button"
+      class="toggle tour-profile-menu-toggle"
+      aria-label="Game menu"
+      aria-controls="game-profile-menu"
+      :aria-expanded="profileMenuVisible"
+      @click="toggle"
+    >
       <b-icon-caret-right-fill v-if="!profileMenuVisible" class="mt-1"></b-icon-caret-right-fill>
       <b-icon-caret-left-fill v-else class="left mt-1"></b-icon-caret-left-fill>
     </button>
-    <div class="wrapper" v-show="profileMenuVisible">
+    <div v-show="profileMenuVisible" id="game-profile-menu" class="wrapper">
       <p>Logged in as {{ username }}</p>
       <router-link :to="freePlayLobby" class="link">
-        <button>
-          <b-icon-person-fill></b-icon-person-fill>
-          <span>Return to Lobby</span>
-        </button>
+        <b-icon-person-fill />
+        <span>Return to Lobby</span>
       </router-link>
       <button @click="logoutUser" class="link">
         <b-icon-box-arrow-right></b-icon-box-arrow-right>
@@ -57,10 +62,6 @@ export default class ProfileMenu extends Vue {
 
   toggle() {
     this.api.toggleProfileMenu(this.profileMenuVisible);
-  }
-
-  get position() {
-    return this.profileMenuVisible ? { left: "0rem" } : { left: "-20rem" };
   }
 
   get username(): string {

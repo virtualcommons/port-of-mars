@@ -1,39 +1,36 @@
 <template>
-  <b-row class="h-100 w-100 m-0 p-0 justify-content-center align-items-center">
-    <!-- button to switch between HUD Left Views -->
-    <!-- view : other players -->
-    <b-col class="justify-content-center align-items-center" cols="4">
-      <button
-        v-b-tooltip.hover.bottom="'Other Players'"
-        :class="buttonClass(view.OtherPlayers)"
-        @click="switchCurrentView(view.OtherPlayers)"
-      >
-        <b-icon-people-fill scale="1.5"></b-icon-people-fill>
-      </button>
-    </b-col>
-
-    <!-- inventory -->
-    <b-col class="justify-content-center align-items-center" cols="4">
-      <button
-        v-b-tooltip.hover.bottom="'Inventory'"
-        :class="buttonClass(view.Inventory)"
-        @click="switchCurrentView(view.Inventory)"
-      >
-        <b-icon-briefcase-fill scale="1.5"></b-icon-briefcase-fill>
-      </button>
-    </b-col>
-
-    <!-- accomplishments -->
-    <b-col class="justify-content-center align-items-center" cols="4">
-      <button
-        v-b-tooltip.hover.bottom="'Accomplishments'"
-        :class="buttonClass(view.Accomplishments)"
-        @click="switchCurrentView(view.Accomplishments)"
-      >
-        <b-icon-star-fill scale="1.5"></b-icon-star-fill>
-      </button>
-    </b-col>
-  </b-row>
+  <div class="hud-buttons">
+    <button
+      type="button"
+      class="hud-button"
+      v-b-tooltip.hover="'Other Players'"
+      aria-label="Other Players"
+      :aria-pressed="currentView === view.OtherPlayers"
+      @click="switchCurrentView(view.OtherPlayers)"
+    >
+      <b-icon-people-fill aria-hidden="true" />
+    </button>
+    <button
+      type="button"
+      class="hud-button"
+      v-b-tooltip.hover="'Inventory'"
+      aria-label="Inventory"
+      :aria-pressed="currentView === view.Inventory"
+      @click="switchCurrentView(view.Inventory)"
+    >
+      <b-icon-briefcase-fill aria-hidden="true" />
+    </button>
+    <button
+      type="button"
+      class="hud-button"
+      v-b-tooltip.hover="'Accomplishments'"
+      aria-label="Accomplishments"
+      :aria-pressed="currentView === view.Accomplishments"
+      @click="switchCurrentView(view.Accomplishments)"
+    >
+      <b-icon-star-fill aria-hidden="true" />
+    </button>
+  </div>
 </template>
 
 <script lang="ts">
@@ -41,102 +38,47 @@ import { Component, Inject, Vue } from "vue-property-decorator";
 
 import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 import { HUDLeftView } from "@port-of-mars/shared/game/client/panes";
-import { Phase } from "@port-of-mars/shared/types";
 
 @Component({})
 export default class HUDLeftButtons extends Vue {
   @Inject() readonly api!: GameRequestAPI;
 
-  /**
-   * The current phase of the game state.
-   */
-  get currentPhase() {
-    return this.$tstore.state.phase;
-  }
-
-  /**
-   * Phases: New Round, Events, Invest, Trade, Purchase, Discard
-   */
-  get phase() {
-    return Phase;
-  }
-
-  /**
-   * HUD Left View: OtherPlayers, Inventory, Accomplishments
-   */
   get view() {
     return HUDLeftView;
   }
 
-  /**
-   * The current HUD Left View.
-   * If the current phase is Trade,
-   * autoset view to Accomplishments.
-   */
   get currentView() {
-    // if current phase = Trade
-    // set HUDLeftView = Accomplishments
-    // return the current state of HUDLeftView
-
-    // if (this.currentPhase === this.phase.trade) {
-    //   this.api.setHUDLeftView(this.view.Accomplishments);
-    //   return this.$tstore.state.userInterface.hudLeftView;
-    // }
-
-    // else return the current state of HUDLeftView (determined by button click)
     return this.$tstore.state.userInterface.hudLeftView;
   }
 
-  /**
-   * Change the current HUD Left View.
-   * @param view The type of view: OtherPlayers, Inventory, Accomplishments
-   */
   private switchCurrentView(view: HUDLeftView): void {
     this.api.setHUDLeftView(view);
-  }
-
-  /**
-   * Apply conditional styling on a selected button.
-   * @param buttonViewOption The type of view: OtherPlayers, Inventory, Accomplishments
-   * @return SCSS class to style a selected button.
-   */
-  private buttonClass(buttonViewOption: HUDLeftView): string {
-    return buttonViewOption === this.currentView ? "selected" : "";
   }
 }
 </script>
 
 <style lang="scss" scoped>
-button {
-  @include reset-button;
-  height: 3rem;
-  width: 3rem;
-  @include reset-padding-margin;
-  border-radius: 50%;
-  font-size: $font-med;
-  font-weight: $bold !important;
-  text-align: center;
-  color: $light-shade;
-  border: 0.125rem solid $light-shade;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
-
-  &:disabled {
-    opacity: 0.5;
-  }
-
-  &.selected {
-    color: $dark-shade;
-    background-color: $light-shade;
-
-    .icon {
-      color: $dark-shade;
-    }
-  }
+.hud-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
-.icon {
-  height: 50%;
-  width: 50%;
-  color: $light-shade;
+.hud-button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--light-shade-25);
+  border-radius: 50%;
+  color: var(--light-shade);
+  background: transparent;
+
+  &:hover,
+  &[aria-pressed="true"] {
+    color: var(--dark-shade);
+    background: var(--light-shade);
+  }
 }
 </style>

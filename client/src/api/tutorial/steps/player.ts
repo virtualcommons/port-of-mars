@@ -4,7 +4,7 @@ import { RESEARCHER } from "@port-of-mars/shared/types";
 const steps: Array<Step> = [
   {
     target: ".tour-log",
-    content: `Find more information about past Events, Accomplishment purchases, or Trades
+    content: `Find more information about past Events, acquired Accomplishments, or Trades
              in the Mars Log.`,
     params: {
       placement: "top",

@@ -11,7 +11,6 @@ import {
 import { LiteGame, SoloGame } from "./LiteGame";
 import { LitePlayerDecision, SoloPlayerDecision } from "./LitePlayerDecision";
 import { LiteMarsEventDeckCard, SoloMarsEventDeckCard } from "./LiteMarsEventDeckCard";
-import { LitePlayerVote } from "./LitePlayerVote";
 
 export abstract class BaseLiteGameRound {
   @PrimaryGeneratedColumn()

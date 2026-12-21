@@ -4,7 +4,7 @@ import { Phase, RESEARCHER } from "@port-of-mars/shared/types";
 const steps: Array<Step> = [
   {
     target: ".tour-invest",
-    content: `During the Invest phase, spend your time blocks to purchase Influence and improve
+    content: `During the Invest phase, spend your time blocks to gain Influence and improve
     System Health.`,
     params: {
       placement: TOP,
@@ -90,7 +90,7 @@ const steps: Array<Step> = [
   // },
   {
     target: ".tour-invest-action",
-    content: `Spend all time blocks to purchase 1 Science, 1 Legacy, 1 Government, and 2 System Health.`,
+    content: `Spend all time blocks to gain 1 Science, 1 Legacy, and 1 Government, and add 2 System Health.`,
     params: {
       placement: TOP,
     },

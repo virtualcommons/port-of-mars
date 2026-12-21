@@ -12,7 +12,7 @@ import {
 } from "@port-of-mars/shared/game/client/state";
 import { ChatMarsLogView, HUDLeftView, HUDRightView } from "@port-of-mars/shared/game/client/panes";
 import * as _ from "lodash";
-import { Store } from "vuex/types/index";
+import { Store } from "vuex";
 import { StateTransform } from "@port-of-mars/client/types/tutorial";
 import { SfxManager } from "@port-of-mars/client/util";
 

@@ -1,17 +1,7 @@
 <template>
   <div class="event-no-change">
-    <div class="wrapper">
-      <p class="note">Note</p>
-      <p class="event-text">{{ eventNoChangeText }}</p>
-    </div>
-    <button
-      @click="setReadiness"
-      class="animated pulse slower infinite"
-      type="button"
-      name="button"
-    >
-      Continue
-    </button>
+    <p class="mb-0">{{ eventNoChangeText }}</p>
+    <b-button squared size="sm" variant="light" @click="setReadiness">Continue</b-button>
   </div>
 </template>
 
@@ -33,14 +23,13 @@ export default class EventNoChange extends Vue {
       case "DISABLE_CHAT":
         return "This event requires no interaction.";
       case "EFFORTS_WASTED_NO_ACCOMPLISHMENTS":
-        return "No Purchased Accomplishments. Select 'Continue' to proceed.";
+        return "No acquired accomplishments. Select 'Continue' to proceed.";
       default:
         return "This event requires no interaction.";
     }
   }
 
   setReadiness(): void {
-    console.log("EVENT (CONTINUE)");
     this.api.setPlayerReadiness(true);
   }
 }

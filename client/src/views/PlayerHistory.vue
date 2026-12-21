@@ -1,14 +1,8 @@
 <template>
-  <b-container fluid class="h-100 w-100 m-0 p-0 backdrop">
-    <div class="h-100 w-100 p-3 overflow-auto">
-      <b-row class="h-100 w-100 m-0">
-        <b-col cols="12" class="mh-100 p-2">
-          <GameStats v-for="item in playerStatItems" :key="item.time" :playerStatItem="item">
-          </GameStats>
-        </b-col>
-      </b-row>
-    </div>
-  </b-container>
+  <main class="backdrop p-2 p-md-3">
+    <p v-if="!playerStatItems.length" class="mx-2">No games to display.</p>
+    <GameStats v-for="item in playerStatItems" :key="item.time" :playerStatItem="item" />
+  </main>
 </template>
 
 <script lang="ts">

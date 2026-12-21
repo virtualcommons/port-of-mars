@@ -1,5 +1,5 @@
 <template>
-  <div class="backdrop d-flex flex-column justify-content-center align-items-center">
+  <div class="backdrop d-flex flex-column align-items-center">
     <div
       v-if="started && !state.isWaitingToStart && !isGameOver && !showInstructions"
       class="instructions-btn-wrapper"
@@ -16,10 +16,10 @@
     <transition name="slide">
       <div
         v-if="showInstructions"
-        class="position-fixed h-100 bg-dark instructions-sidebar"
-        style="width: 500px; left: 0; top: 0; z-index: 1040"
+        class="position-fixed h-100 overflow-auto bg-dark instructions-sidebar"
+        style="width: min(100%, 500px); left: 0; top: 0; z-index: 1040"
       >
-        <div class="d-flex flex-column h-100">
+        <div class="d-flex flex-column">
           <div class="d-flex justify-content-end align-items-center p-3">
             <b-button
               variant="primary"
@@ -30,7 +30,7 @@
               <h4 class="mb-0">Close</h4>
             </b-button>
           </div>
-          <div class="flex-grow-1 d-flex align-items-center p-3">
+          <div class="p-3">
             <Instructions />
           </div>
         </div>
@@ -38,7 +38,7 @@
     </transition>
 
     <b-container
-      class="h-100 dashboard-container content-container p-0"
+      class="dashboard-container content-container p-0"
       no-gutters
       :style="{
         marginLeft: showInstructions ? 'auto' : 'auto',
@@ -370,7 +370,6 @@ export default class ProlificInteractiveStudy extends Vue {
 @import "@port-of-mars/client/stylesheets/sologame";
 .dashboard-container {
   max-width: 1200px;
-  max-height: 700px;
   transition: margin 0.3s ease;
 }
 

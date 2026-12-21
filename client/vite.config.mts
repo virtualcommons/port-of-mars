@@ -1,10 +1,10 @@
-import vue from "@vitejs/plugin-vue2";
+import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import path from "node:path";
 import autoprefixer from "autoprefixer";
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue({ template: { compilerOptions: { compatConfig: { MODE: 2 } } } })],
   server: {
     host: "0.0.0.0",
     port: 8080,
@@ -12,6 +12,7 @@ export default defineConfig({
   envPrefix: "SHARED_",
   resolve: {
     alias: {
+      vue: "@vue/compat",
       "@port-of-mars/shared": path.resolve("../shared/src"),
       "@port-of-mars/client": path.resolve("./src"),
       "~": path.resolve("./node_modules"),

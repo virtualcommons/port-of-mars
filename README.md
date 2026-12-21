@@ -21,7 +21,64 @@ These instructions are intended for Linux / MacOS (less tested on MacOS; please 
 
 https://github.com/virtualcommons/port-of-mars/wiki/Developer-Documentation
 
+Run `./configure dev` as the user who owns the checkout and its key files, then run `make deploy`. In development, deploy creates the application database when needed, runs pending migrations, and adds missing fixtures and the initial freeplay round. Repeat deploys preserve existing fixture rows and freeplay rounds. `make initialize` runs just the database setup after building the images.
+
+Source edits are visible in the running dev containers. Run `make deploy` after changing dependency manifests or build configuration so the images pick up those changes.
+
+Use `docker compose logs -f client server` to follow application logs and `docker compose exec server npm run sql` to open the PostgreSQL shell.
+
 If you find any errors in this documentation please [let us know!](https://github.com/virtualcommons/port-of-mars/issues/new)
+
+### Deployment secrets
+
+Compose reads host credentials from `docker/secrets/` and mounts them under `/run/secrets/`. Set `POM_SECRETS_ROOT` in `config.mk` to use a dedicated directory elsewhere under `docker/` or an absolute path outside the checkout. Run Make as the deployment user who owns the secret files and whose UID the server container runs as. `make secrets` sets the directory to `0700` and the credential files to `0600`.
+
+Keep `GOOGLE_CLIENT_ID` in `.env`. Put the Google client secret in `google_client_secret` and the Mailgun key in `mail_api_key` under the secrets directory. `make secrets` creates empty files for these provider credentials on fresh installs. Deployment settings live in `docker/config/settings.json`.
+
+Use separate Google OAuth credentials, session signing keys, and email sending keys for staging and production. For Mailgun, use a Domain Sending Key for `mg.comses.net`. For Resend, use a sending-only key restricted to the deployment's verified sender domain.
+
+On an existing host with `keys/`, run `make migrate-secrets` from the project root before deploying the updated Compose configuration. The target moves the credential files, including `.pgpass`, and moves `settings.json` separately. It stops if a destination already exists and leaves unrelated files in the legacy directory. Run `make deploy` afterward so Compose recreates containers with the new mounts. In development, this also runs the usual database bootstrap.
+
+### Backup and restore
+
+Run `make backup` while the database service is up. It prints the backup directory, which contains `database.dump` and, when present, `settings.json`. Store backups in encrypted, access-controlled storage because the database contains participant and account data. Keep `.env`, `config.mk`, and credentials in a separate protected recovery location. Older backups may contain credential copies. Keep any exports needed from `docker/dump/` separately.
+
+Run the following on the restore host with its database service up. Use a backup from a trusted source.
+
+```sh
+make restore BACKUP=backups/2026-12-10_120000.AbCdEf RESTORE_DB=port_of_mars_restored
+```
+
+You can also pass a `database.dump` or legacy `.sql` file directly as `BACKUP`. A legacy SQL file may require the original PostgreSQL roles on the restore host. Restore requires a new database name and refuses to replace an existing database. It leaves the application's database selection and `settings.json` in place. After checking the restored data, set `DB_NAME` to the restored database when ready to switch over. Copy the saved `settings.json` to `docker/config/settings.json` separately if needed.
+
+### Scoped PostgreSQL access
+
+For a new PostgreSQL deployment, set distinct `DB_ADMIN_USER` and `DB_USER` values in `.env` before initializing the cluster. `make secrets` prepares `pom_db_admin_password` for the PostgreSQL administrator and `pom_db_password` for the app login. The running server only mounts its application password. `make backup` and `make restore` use the administrator inside the database container. Leave `DB_ADMIN_USER` blank to retain the existing single-role setup.
+
+Create the application login from an administrator `psql` session using `CREATE ROLE <DB_USER> LOGIN`. Set its password interactively with `\password <DB_USER>` to the value in `pom_db_password`. After restoring, run `make grant-db-access DB_NAME=<restored-database>` to grant the runtime role access to tables and sequences. `make initialize` applies those grants after bootstrapping a fresh configured database. The administrator owns the database objects so it can run migrations. Rotate a role's password in PostgreSQL and update its host secret together. Also update `.pgpass` when rotating the application password.
+
+Rehearse a PostgreSQL migration after the Vue merge on a fresh cluster with scoped roles. Restore a backup into a new database, check data and sequences, run the app against the restore, and verify that the runtime login cannot create schema objects. Keep the original cluster available for rollback during cutover.
+
+### Transactional email with Resend
+
+Staging and production can use Resend for verification emails and tournament reminders. Development and tests use in-memory email. Roll out on staging first. `EMAIL_PROVIDER=mailgun` selects the existing transport during the transition.
+
+1. [Verify `portofmars.asu.edu` in Resend](https://resend.com/docs/add-a-domain) with the ASU DNS administrator. Port of Mars sends as `Port of Mars <noreply@portofmars.asu.edu>` and sets `portmars@asu.edu` as Reply-To. `RESEND_FROM` can override the sender if needed.
+2. Publish the two [checked-in templates](deploy/templates/resend) from the project root. The script prompts for a full-access Resend key without echoing it and prints the staging `.env` entries. It also accepts `RESEND_API_KEY` from the environment. Keep this publishing key separate from the staging app's sending-only key.
+
+   ```sh
+   make resend-templates
+   ```
+
+   To publish reviewed copy changes, edit the HTML or the subjects in [the publisher](deploy/scripts/publish-resend-templates.py) and run `make resend-templates UPDATE=1`. Resend publishes the copy under the existing IDs, so Port of Mars picks it up without a deploy. The default invocation reuses existing published templates. Keep the variable names below when editing the templates or publishing them in the dashboard.
+
+   | Template | Subject | Variables | Staging `.env` entry |
+   | --- | --- | --- | --- |
+   | Port of Mars verification | [Port of Mars] Verify your email | `RECIPIENT_EMAIL`, `VERIFICATION_URL` | `RESEND_VERIFICATION_TEMPLATE_ID` |
+   | Port of Mars tournament reminder | [Port of Mars] Upcoming tournament launch | `USERNAME`, `LAUNCH_TIME`, `TOURNAMENT_URL` | `RESEND_TOURNAMENT_REMINDER_TEMPLATE_ID` |
+
+3. [Create a sending-only key](https://resend.com/docs/dashboard/api-keys/introduction) restricted to `portofmars.asu.edu`. Put the raw key in `docker/secrets/resend_api_key` or under the configured `POM_SECRETS_ROOT`. Set the two template IDs and `EMAIL_PROVIDER=resend` in staging’s `.env`, then run `make deploy` to build the updated server and apply the secret mount.
+4. On staging, send a verification email and trigger a reminder for a test tournament signup. Check both messages for resolved variables and working links, and confirm delivery in the Resend dashboard.
 
 ## Contributors
 

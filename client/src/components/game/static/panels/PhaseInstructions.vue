@@ -1,7 +1,5 @@
 <template>
-  <b-row class="h-100 w-100 mx-auto my-auto p-3">
-    <p>{{ phaseInstructions }}</p>
-  </b-row>
+  <p class="phase-instructions mb-0 p-2">{{ phaseInstructions }}</p>
 </template>
 
 <script lang="ts">
@@ -38,3 +36,11 @@ export default class PhaseInstructions extends Vue {
   }
 }
 </script>
+
+<style scoped>
+.phase-instructions {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+</style>

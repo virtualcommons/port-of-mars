@@ -1,54 +1,30 @@
 <template>
-  <!-- FIXME: remove flex column -->
-  <b-container>
-    <b-row
-      v-b-modal="`${role}-modal`"
-      class="flex-column h-100 w-100 m-0 p-0 tour-profile"
-      style="cursor: pointer"
-    >
-      <b-row
-        class="p-1 my-2 mx-auto"
-        :style="indicatorStyle"
-        style="
-          border-radius: 50%;
-          transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
-          height: 10rem;
-          width: 10rem;
-        "
-      >
-        <b-col class="h-100 w-100 m-0 p-0" style="border-radius: 50%" :style="frameColor">
-          <b-img
-            rounded="circle"
-            v-bind="avatar"
-            :src="roleImage"
-            alt="Player Image"
-            class="my-3"
-          ></b-img>
-        </b-col>
-      </b-row>
-      <b-row class="flex-column text-center">
-        <p class="mb-1" style="color: rgb(202, 166, 110); font-weight: bold">Your Role</p>
-        <p class="mb-1" style="color: rgb(241, 224, 197); font-weight: bold">{{ role }}</p>
-        <p class="m-0" style="color: rgb(241, 224, 197); font-weight: bold">
-          Score: {{ playerScore }}
-        </p>
-      </b-row>
-    </b-row>
+  <div class="player-profile">
+    <button v-b-modal="`${role}-modal`" type="button" class="tour-profile">
+      <span class="player-portrait" :style="indicatorStyle">
+        <img :src="roleImage" :style="frameColor" alt="" />
+      </span>
+      <span class="d-block text-capitalize">{{ role }}</span>
+      <span class="d-block small">Your score: {{ playerScore }}</span>
+    </button>
     <!-- modal -->
     <b-modal
       :id="`${role}-modal`"
       :title="`CONFIDENTIAL: ${role} Dossier`"
       centered
+      scrollable
       no-stacking
       hide-footer
       header-bg-variant="primary"
       header-border-variant="primary"
       body-bg-variant="dark"
-      size="xl"
+      header-class="py-2 px-3"
+      body-class="p-2 p-sm-3"
+      size="lg"
     >
       <PlayerModal :role="role"></PlayerModal>
     </b-modal>
-  </b-container>
+  </div>
 </template>
 
 <script lang="ts">
@@ -64,14 +40,6 @@ import PlayerModal from "@port-of-mars/client/components/game/modals/PlayerModal
 export default class Player extends Vue {
   @Inject()
   readonly api!: TutorialAPI;
-
-  avatar = {
-    center: true,
-    fluid: true,
-    blankColor: "#bbb",
-    width: 200,
-    height: 200,
-  };
 
   get role(): Role {
     return this.$tstore.state.role;
@@ -104,3 +72,37 @@ export default class Player extends Vue {
   }
 }
 </script>
+
+<style scoped lang="scss">
+.player-profile {
+  width: 100%;
+}
+
+.tour-profile {
+  width: 100%;
+  padding: 0.25rem;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  line-height: 1.3;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.player-portrait {
+  display: block;
+  margin: 0 auto 0.25rem;
+  width: min(100%, 4.75rem);
+  aspect-ratio: 1;
+  padding: 0.125rem;
+  border-radius: 50%;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+}
+</style>

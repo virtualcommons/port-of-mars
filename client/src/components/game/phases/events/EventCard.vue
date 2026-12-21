@@ -1,86 +1,64 @@
 <template>
-  <b-container
-    fluid
-    style="border: 0.125rem solid var(--light-shade); background-color: var(--dark-shade)"
-    class="p-0 mx-0 mb-2"
-    v-if="visible"
-  >
-    <b-row align-v="center" class="w-100 mx-0 mt-2 p-0 text-center">
-      <!-- Event name | Active event indicator -->
-      <template v-if="enableModal">
-        <b-col>
-          <b-button
-            squared
-            block
-            class="p-2 text-center"
-            style="background-color: var(--light-shade); color: black"
-            v-b-modal="currentEventModalId"
-          >
-            {{ event.name }}
-          </b-button>
-          <b-badge v-if="showActiveIndicator" variant="success"> Active </b-badge>
-        </b-col>
-      </template>
-      <template v-else>
-        <b-col>
-          <h5 class="p-2 text-center" style="background-color: var(--light-shade); color: black">
-            {{ event.name }}
-          </h5>
-          <b-badge v-if="showActiveIndicator" variant="success"> Active </b-badge>
-        </b-col>
-      </template>
-      <!-- Equal-width columns that span multiple lines: https://bootstrap-vue.org/docs/components/layout#comp-ref-b-col -->
-      <div class="w-100"></div>
+  <article v-if="visible" class="event-card" :class="{ 'is-current': showActiveIndicator }">
+    <header class="event-card-heading">
+      <h3 class="event-card-title mb-0">{{ event.name }}</h3>
+      <span class="event-duration">
+        <b-icon-clock aria-hidden="true" />
+        <span><span class="sr-only">Duration: </span>{{ durationLabel }}</span>
+      </span>
+    </header>
 
-      <b-col class="w-100 p-3 m-0 text-center">
-        <p>{{ event.effect !== "" ? event.effect : "No special effect" }}</p>
-      </b-col>
+    <p class="event-effect mb-0">
+      <strong>Effect</strong> {{ event.effect || "No special effect" }}
+    </p>
 
-      <div class="w-100"></div>
+    <div v-if="showActiveIndicator" class="event-card-actions">
+      <span class="event-state" :class="{ 'needs-action': needsAction }">
+        {{ needsAction ? "Action required" : "Current" }}
+      </span>
+      <b-button
+        v-if="activeModalId"
+        v-b-modal="activeModalId"
+        squared
+        size="sm"
+        variant="outline-light"
+        :aria-label="`Review ${event.name}`"
+      >
+        Review
+      </b-button>
+    </div>
 
-      <b-col class="w-100 pb-3 m-0 text-center">
-        <p>
-          Duration:
-          <template v-if="event.duration > 1">
-            <b>{{ event.elapsed }}</b> of
-          </template>
-          <b>{{ event.duration }}</b> Round(s)
-        </p>
-      </b-col>
-    </b-row>
-    <!-- FIXME: set prop -->
     <b-modal
-      v-if="active"
-      :id="currentEventModalId"
+      v-if="activeModalId"
+      :key="activeModalId"
+      :id="activeModalId"
+      v-model="showModal"
       centered
+      scrollable
       no-stacking
       hide-header
       hide-footer
       body-bg-variant="dark"
-      size="lg"
+      body-class="p-2 p-sm-3"
+      :aria-label="event.name"
     >
-      <EventModal :modalData="event" :showActiveIndicator="showActiveIndicator"></EventModal>
-
-      <div class="w-100"></div>
-
-      <b-row class="w-100 mx-auto my-4 text-center">
-        <b-col v-if="requiresInteraction">
-          <b-button squared @click="readyUp" variant="outline-light">Interact</b-button>
-        </b-col>
-        <b-col v-else>
-          <b-button squared @click="readyUp" variant="outline-light">Continue</b-button>
-        </b-col>
-      </b-row>
+      <template #default="{ hide }">
+        <EventModal :modalData="event" :showActiveIndicator="showActiveIndicator" />
+        <div class="mt-3 text-right">
+          <b-button squared @click="readyUp(hide)" variant="light">
+            {{ playerReady ? "Close" : requiresInteraction ? "Interact" : "Continue" }}
+          </b-button>
+        </div>
+      </template>
     </b-modal>
-  </b-container>
+  </article>
 </template>
 
 <script lang="ts">
-import { Component, Inject, Prop, Vue } from "vue-property-decorator";
+import { Component, Inject, Prop, Vue, Watch } from "vue-property-decorator";
 import { EventClientView, MarsEventData, Phase } from "@port-of-mars/shared/types";
 import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 import EventModal from "@port-of-mars/client/components/game/modals/EventModal.vue";
-import { isUndefined } from "lodash";
 
 @Component({
   components: { EventModal },
@@ -98,7 +76,7 @@ export default class EventCard extends Vue {
       effect: undefined,
     }),
   })
-  event!: MarsEventData;
+  event!: MarsEventData & { elapsed?: number };
 
   @Prop({ default: false })
   visible!: boolean;
@@ -114,45 +92,48 @@ export default class EventCard extends Vue {
 
   //determining which type of events require which interactions
   eventNoChangeViews: Array<EventClientView> = ["NO_CHANGE", "AUDIT", "DISABLE_CHAT"];
-  modalIds: string[] = [];
+  showModal = false;
 
-  mounted() {
-    console.log("------- event card / mounted hook");
-    if (!isUndefined(this.currentEventModalId) && this.active) {
-      this.$bvModal.show(this.currentEventModalId);
-    }
+  get activeModalId() {
+    return this.enableModal && this.showActiveIndicator ? this.currentEventModalId : "";
   }
 
-  updated() {
-    if (this.active) {
-      this.$bvModal.show(this.currentEventModalId);
-    }
-  }
-
-  get currentPhase() {
-    return this.$tstore.state.phase;
+  @Watch("activeModalId", { immediate: true })
+  showActiveModal() {
+    this.showModal = Boolean(this.activeModalId);
   }
 
   get showActiveIndicator() {
-    return this.active && this.currentPhase === Phase.events;
+    return this.visible && this.active && this.$tstore.state.phase === Phase.events;
+  }
+
+  get playerReady() {
+    return this.$tstore.getters.player.ready;
+  }
+
+  get durationLabel() {
+    const { duration, elapsed } = this.event;
+    const rounds = `${duration} ${duration === 1 ? "round" : "rounds"}`;
+    return duration > 1 && elapsed != null ? `${elapsed} of ${rounds}` : rounds;
+  }
+
+  get needsAction() {
+    return this.showActiveIndicator && this.requiresInteraction && !this.playerReady;
   }
 
   get requiresInteraction() {
     return !this.eventNoChangeViews.includes(this.event.clientViewHandler);
   }
 
-  async readyUp() {
-    if (this.requiresInteraction) {
-      await this.$bvModal.hide(this.currentEventModalId);
-    } else {
+  readyUp(hide: () => void) {
+    if (!this.requiresInteraction && !this.playerReady) {
       this.api.setPlayerReadiness(true);
-      await this.$bvModal.hide(this.currentEventModalId);
     }
+    hide();
   }
 }
 </script>
 
 <style lang="scss" scoped>
 @import "@port-of-mars/client/stylesheets/game/phases/events/EventCard.scss";
-@import "~/animate.css/source/attention_seekers/pulse.css";
 </style>

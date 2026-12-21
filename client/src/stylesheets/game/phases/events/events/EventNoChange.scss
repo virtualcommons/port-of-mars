@@ -1,36 +1,18 @@
 .event-no-change {
-  @include expand;
-  @include make-column-and-center;
-  justify-content: space-around;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  width: 100%;
 
-  .wrapper {
-    margin: 0.5rem 0.5rem 4rem 0.5rem;
-    @include make-column-and-center;
-
-    .note {
-      font-size: $font-med;
-      color: $light-accent;
-    }
-
-    .event-text {
-      margin-bottom: 0;
-      color: $light-shade;
-      font-size: $font-med;
-    }
+  p {
+    flex: 1 1 12rem;
+    color: var(--light-shade);
+    font-size: 0.875rem;
+    line-height: 1.4;
   }
 
   button {
-    @include reset-button;
-    height: 3rem;
-    width: 12.5rem;
-    border: 0.125rem solid $light-accent;
-    margin: 0.5rem;
-    color: $light-accent;
-    @include default-transition-base;
-
-    &:hover {
-      color: $dark-shade;
-      background-color: $light-accent;
-    }
+    min-height: 2rem;
   }
 }

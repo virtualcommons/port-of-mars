@@ -1,47 +1,44 @@
 <!-- vacuum fluorescent display style numbers -->
 <template>
-  <div class="d-flex align-items-center position-relative">
-    <div class="vfd-text-underlay" :style="textStyle">
+  <div class="vfd-number-display" :style="{ fontSize: `${size}rem` }">
+    <div class="vfd-text-underlay" aria-hidden="true">
       {{ underlay }}
     </div>
-    <div
-      class="vfd-text-glow d-flex justify-content-end"
-      :class="`vfd-${variant}`"
-      :style="textStyle"
-    >
-      {{ numberDisplay }}
+    <div class="vfd-text-glow" :class="`vfd-${variant}`">
+      {{ blank ? "" : numberDisplay }}
     </div>
   </div>
 </template>
 
-<script lang="ts">
-import { Vue, Component, Prop } from "vue-property-decorator";
+<script setup lang="ts">
+import { computed } from "vue";
 
-@Component
-export default class VFDNumberDisplay extends Vue {
-  @Prop({ default: 0 }) value!: number | string;
-  @Prop() digits?: number;
-  @Prop({ default: false }) padZeros!: boolean;
-  @Prop({ default: 3 }) size!: 1 | 2 | 3; // in rem
-  @Prop({ default: "green" }) variant!: "green" | "blue" | "red" | "yellow";
+const props = withDefaults(
+  defineProps<{
+    value?: number | string;
+    digits?: number;
+    padZeros?: boolean;
+    blank?: boolean;
+    size?: number | string;
+    variant?: "green" | "blue" | "red" | "yellow";
+  }>(),
+  { value: 0, padZeros: false, size: 3, variant: "green" }
+);
 
-  get underlay(): string {
-    if (this.digits) {
-      return "8".repeat(this.digits);
-    } else {
-      return "8".repeat(this.numberDisplay.length);
-    }
-  }
-
-  get numberDisplay(): string {
-    // ! is a space in the font
-    return this.value.toString().padStart(this.digits || 0, this.padZeros ? "0" : "!");
-  }
-
-  get textStyle(): string {
-    return `font-size: ${this.size}rem;`;
-  }
-}
+const numberDisplay = computed(() => {
+  const value = props.value.toString();
+  return props.padZeros ? value.padStart(props.digits ?? 0, "0") : value;
+});
+const underlay = computed(() => "8".repeat(props.digits || numberDisplay.value.length));
 </script>
 
-<style lang="scss" scoped></style>
+<style scoped>
+.vfd-number-display {
+  display: grid;
+}
+
+.vfd-text-underlay,
+.vfd-text-glow {
+  grid-area: 1 / 1;
+}
+</style>

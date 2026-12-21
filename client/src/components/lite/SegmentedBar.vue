@@ -6,51 +6,46 @@
     <div class="d-flex align-items-center flex-row">
       <button
         v-if="asInput"
-        @click="decrement"
-        class="vfd-button mr-3"
-        style="height: 3rem; width: 3rem"
+        type="button"
+        aria-label="Decrease investment"
+        :disabled="disabled || localValue <= min"
+        class="vfd-button segment-button mr-2"
+        @click="localValue--"
       >
-        <b-icon icon="dash-lg" scale="1.5" />
+        <b-icon icon="dash-lg" scale="1.2" />
       </button>
-      <div
-        v-if="asInput"
-        class="d-flex flex-grow-1 user-select-none"
-        style="cursor: ew-resize"
-        @mousemove="checkAndSetValue($event)"
-        @mouseup="setDragging(false)"
-        @mouseleave="setDragging(false)"
-        ref="bar"
-      >
-        <div
-          v-for="index in max"
-          :key="index"
-          :class="getSegmentClass(index)"
-          @click="localValue = index"
-          @mousedown="setDragging(true)"
-        ></div>
-      </div>
-      <div v-else class="d-flex flex-grow-1 user-select-none">
-        <div v-for="index in max" :key="index" :class="getSegmentClass(index)"></div>
+      <div class="segment-track d-flex flex-grow-1">
+        <div v-for="index in max" :key="index" :class="getSegmentClass(index)" aria-hidden="true" />
+        <input
+          v-if="asInput"
+          v-model.number="localValue"
+          class="segment-input"
+          type="range"
+          :aria-label="label || 'System Health investment'"
+          :min="min"
+          :max="max"
+          :disabled="disabled"
+        />
       </div>
       <button
         v-if="asInput"
-        @click="increment"
-        class="vfd-button ml-3"
-        style="height: 3rem; width: 3rem"
+        type="button"
+        aria-label="Increase investment"
+        :disabled="disabled || localValue >= max"
+        class="vfd-button segment-button ml-2"
+        @click="localValue++"
       >
-        <b-icon icon="plus-lg" scale="1.5" />
+        <b-icon icon="plus-lg" scale="1.2" />
       </button>
       <VFDNumberDisplay
         :value="customTextDisplay || value"
         :digits="2"
-        class="ml-3"
+        class="ml-2"
         :size="numberSize"
         :variant="variant"
       />
     </div>
-    <div class="py-2">
-      <p v-if="helpText" class="text-muted small mb-0">{{ helpText }}</p>
-    </div>
+    <p v-if="helpText" class="text-muted small mb-0 py-2">{{ helpText }}</p>
   </div>
 </template>
 
@@ -77,14 +72,12 @@ export default class SegmentedBar extends Vue {
   @Prop({ default: "" }) customTextDisplay!: string;
   @Prop({ default: "" }) helpText!: string;
 
-  dragging = false;
-
   get localValue(): number {
     return this.value;
   }
 
   set localValue(value: number) {
-    if (value >= this.min && value <= this.max) {
+    if (!this.disabled && value >= this.min && value <= this.max) {
       this.$emit("input", value);
     }
   }
@@ -121,66 +114,47 @@ export default class SegmentedBar extends Vue {
       return "vfd-bg-underlay";
     }
   }
-
-  setDragging(value: boolean) {
-    this.dragging = value;
-  }
-
-  checkAndSetValue(event: any) {
-    if (event.buttons !== 1) {
-      return;
-    }
-    const boundingRect = event.currentTarget.getBoundingClientRect();
-    const segmentWidth = boundingRect.width / this.max;
-    const relativeX = event.clientX - boundingRect.left;
-    this.localValue = Math.ceil(relativeX / segmentWidth);
-  }
-
-  decrement() {
-    this.localValue = this.localValue - 1;
-  }
-
-  increment() {
-    this.localValue = this.localValue + 1;
-  }
-
-  created() {
-    window.addEventListener("keydown", this.handleKeyDown);
-  }
-
-  handleKeyDown(event: KeyboardEvent) {
-    if (!this.asInput || this.disabled) {
-      return;
-    }
-    switch (event.key) {
-      case "ArrowLeft":
-        this.decrement();
-        break;
-      case "ArrowRight":
-        this.increment();
-        break;
-    }
-  }
-
-  beforeDestroy() {
-    if (this.asInput) {
-      (this.$refs.bar as HTMLElement).removeEventListener("wheel", this.handleWheel);
-    }
-  }
-
-  handleWheel(event: WheelEvent) {
-    if (event.deltaY < 0) {
-      this.increment();
-    } else {
-      this.decrement();
-    }
-  }
 }
 </script>
 
 <style lang="scss" scoped>
+.segment-track {
+  position: relative;
+  min-width: 0;
+
+  &:focus-within {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+.segment-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.segment-button {
+  flex: 0 0 2.75rem;
+  min-height: 2.75rem;
+
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
 .segment {
   flex: 1;
+  min-width: 0;
   border-radius: 1px;
   &.sm {
     height: 1rem;
@@ -194,6 +168,12 @@ export default class SegmentedBar extends Vue {
   &.lg {
     height: 3rem;
     margin: 0.2rem;
+  }
+}
+@media (max-width: 575px) {
+  .segment.md,
+  .segment.lg {
+    margin-inline: 0.05rem;
   }
 }
 </style>

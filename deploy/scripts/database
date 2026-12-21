@@ -1,0 +1,136 @@
+#!/bin/sh
+set -eu
+umask 077
+
+admin_user=${DB_ADMIN_USER:-$DB_USER}
+
+fail() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
+
+check_database_name() {
+    case "$1" in
+        ''|[!a-zA-Z_]*|*[!a-zA-Z_0-9]*|postgres|template0|template1)
+            fail 'Use a database name with letters, digits and underscores';;
+    esac
+    [ "${#1}" -le 63 ] || fail 'Database names may contain at most 63 characters'
+}
+
+run_maintenance() {
+    if [ -n "${DB_ADMIN_USER:-}" ]; then
+        secrets_root=$(CDPATH='' cd "${POM_SECRETS_ROOT:-./docker/secrets}" && pwd -P)
+        docker compose run --rm -T -e "DB_USER=$admin_user" \
+            -e DB_PASSWORD_FILE=/run/secrets/db_maintenance_password \
+            -v "$secrets_root/pom_db_admin_password:/run/secrets/db_maintenance_password:ro" \
+            server "$@"
+    else
+        docker compose run --rm -T server "$@"
+    fi
+}
+
+grant_access() {
+    if [ -z "${DB_ADMIN_USER:-}" ] || [ "$admin_user" = "$DB_USER" ]; then
+        fail 'Set distinct DB_ADMIN_USER and DB_USER roles before granting runtime access'
+    fi
+    docker compose exec -T db psql --no-psqlrc --single-transaction --set=ON_ERROR_STOP=1 \
+        --username="$admin_user" --dbname="$1" --set="database=$1" --set="runtime_user=$DB_USER" \
+        --file=- <<'SQL'
+GRANT CONNECT ON DATABASE :"database" TO :"runtime_user";
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO :"runtime_user";
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"runtime_user";
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO :"runtime_user";
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"runtime_user";
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT USAGE, SELECT ON SEQUENCES TO :"runtime_user";
+SELECT format('REVOKE INSERT, UPDATE, DELETE ON TABLE public.migrations FROM %I', :'runtime_user')
+WHERE to_regclass('public.migrations') IS NOT NULL \gexec
+SQL
+}
+
+case "$1" in
+    backup)
+        mkdir -p backups
+        staging=$(mktemp -d "backups/.$(date +%Y-%m-%d_%H%M%S).XXXXXX")
+        trap 'rm -rf -- "$staging"' EXIT
+        trap 'exit 1' HUP INT TERM
+
+        docker compose exec -T db pg_dump --format=custom --no-privileges \
+            --username="$admin_user" --dbname="$DB_NAME" > "$staging/database.dump"
+        if [ -f "$DYNAMIC_SETTINGS_PATH" ] && [ ! -L "$DYNAMIC_SETTINGS_PATH" ]; then
+            cp -- "$DYNAMIC_SETTINGS_PATH" "$staging/settings.json"
+        fi
+
+        backup_dir=backups/${staging#backups/.}
+        mv -T -- "$staging" "$backup_dir"
+        printf 'Backup saved to %s\n' "$backup_dir"
+        ;;
+
+    restore)
+        archive=${BACKUP:-}
+        database=${RESTORE_DB:-}
+        if [ -z "$archive" ] || [ -z "$database" ]; then
+            fail 'Usage: make restore BACKUP=backups/<backup-directory> RESTORE_DB=<new-database>'
+        fi
+        check_database_name "$database"
+
+        if [ -d "$archive" ]; then
+            if [ -f "$archive/database.dump" ]; then
+                archive=$archive/database.dump
+            else
+                archive=$archive/$DB_NAME.sql
+            fi
+        fi
+        if [ ! -s "$archive" ] || [ ! -f "$archive" ]; then
+            fail "Backup file not found or empty: $archive"
+        fi
+        case "$archive" in
+            *.dump|*.sql) ;;
+            *) fail 'Use a PostgreSQL .dump or a legacy .sql backup';;
+        esac
+
+        # createdb fails for an existing database. Only clean up after this invocation creates one.
+        docker compose exec -T db createdb --username="$admin_user" --template=template0 "$database"
+        trap 'docker compose exec -T db dropdb --username="$admin_user" "$database" >&2 ||
+            printf "Restore failed. Check the newly created database %s before retrying.\n" "$database" >&2' EXIT
+        trap 'exit 1' HUP INT TERM
+
+        case "$archive" in
+            *.dump)
+                docker compose exec -T db pg_restore --single-transaction --exit-on-error \
+                    --no-owner --no-privileges --username="$admin_user" --dbname="$database" < "$archive"
+                ;;
+            *.sql)
+                docker compose exec -T db psql --no-psqlrc --single-transaction --set=ON_ERROR_STOP=1 \
+                    --username="$admin_user" --dbname="$database" --file=- < "$archive"
+                ;;
+        esac
+        trap - EXIT
+        printf 'Restored %s into %s\n' "$archive" "$database"
+        ;;
+
+    maintenance)
+        shift
+        run_maintenance "$@"
+        ;;
+
+    grant-access)
+        check_database_name "$DB_NAME"
+        grant_access "$DB_NAME"
+        ;;
+
+    prepare-test)
+        check_database_name "$TEST_DB_NAME"
+        [ "$TEST_DB_NAME" != "$DB_NAME" ] || fail 'The test and application databases must be different'
+        docker compose exec -T db dropdb --if-exists --username="$admin_user" "$TEST_DB_NAME"
+        docker compose exec -T db createdb --username="$admin_user" "$TEST_DB_NAME"
+        run_maintenance npm run test-setup
+        if [ -n "${DB_ADMIN_USER:-}" ]; then
+            grant_access "$TEST_DB_NAME"
+        fi
+        ;;
+
+    *) fail 'Unknown database operation';;
+esac

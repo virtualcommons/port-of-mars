@@ -33,16 +33,6 @@
         <h5>{{ remainingTimeBlocks }} / {{ totalAvailableTimeBlocks }}</h5>
       </b-col>
 
-      <!-- a row to display an icon for each unit a player is going to save -->
-      <!-- <b-row>
-        <b-img
-          v-for="resource in toBeSaved"
-          :key="resource.name"
-          :src="$getAssetUrl(`icons/${resource.name}.svg`)"
-          v-bind="icon"
-        ></b-img>
-      </b-row> -->
-
       <div class="w-100"></div>
 
       <b-row class="w-100" align-h="around" v-if="investments.length > 0">
@@ -50,9 +40,9 @@
           v-for="investment in investments"
           :key="investment.name"
           v-bind="investment"
-          @update="setInvestmentAmount"
           :breakdownOfTrust="true"
-          :remainingTimeBlocks="totalAvailableTimeBlocks"
+          :remainingTimeBlocks="remainingTimeBlocks"
+          @update="setInvestmentAmount"
         >
         </InvestmentCard>
       </b-row>
@@ -64,7 +54,15 @@
         </b-alert>
       </b-col>
       <div class="w-100"></div>
-      <b-button squared variant="light" class="my-2" @click="submitSelection">Done</b-button>
+      <b-button
+        squared
+        variant="light"
+        class="my-2"
+        :disabled="playerReady"
+        @click="submitSelection"
+      >
+        Done
+      </b-button>
     </b-row>
   </b-container>
 </template>
@@ -80,7 +78,6 @@ import {
 import { GameRequestAPI } from "@port-of-mars/client/api/pom/game/request";
 import InvestmentCard from "@port-of-mars/client/components/game/phases/investment/InvestmentCard.vue";
 import * as _ from "lodash";
-import TimeBlockMeter from "@port-of-mars/client/components/game/phases/investment/TimeBlockMeter.vue";
 
 /**
  * This component handles the Breakdown of Trust event that
@@ -94,33 +91,22 @@ import TimeBlockMeter from "@port-of-mars/client/components/game/phases/investme
  */
 @Component({
   components: {
-    TimeBlockMeter,
     InvestmentCard,
   },
 })
 export default class InfluencesSelect extends Vue {
   @Inject() readonly api!: GameRequestAPI;
-  icon = {
-    center: true,
-    fluid: true,
-    blankColor: "#bbb",
-    width: 200,
-    height: 200,
-  };
-
   mounted() {
-    if (this.investments.length < 1) {
+    if (!this.investments.length && !this.playerReady) {
       this.api.setPlayerReadiness(true);
     }
   }
 
-  updated() {
-    if (this.remainingTimeBlocks < 1) {
-      this.submitSelection();
-    }
+  get playerReady(): boolean {
+    return this.$tstore.getters.player.ready;
   }
 
-  get investments(): any {
+  get investments() {
     return RESOURCES.filter(resource => this.currentInventory[resource] !== 0).map(resource => {
       return {
         name: resource,
@@ -151,33 +137,37 @@ export default class InfluencesSelect extends Vue {
     return tb;
   }
 
-  /* FIXME: needs to be carefully wired into this component. If
-  we apply the pending inventory to the actual inventory too soon they can't 
-  go back and change their investments when they cancel their readiness.
-  */
   submitSelection() {
-    this.api.saveBreakdownOfTrust(this.pendingInvestments);
-    this.api.setPlayerReadiness(true);
+    if (!this.playerReady) {
+      // The server marks the player ready when it accepts the selection.
+      this.api.saveBreakdownOfTrust({ ...this.pendingInvestments });
+    }
   }
 
   getRemainingTimeBlocks(pendingInvestment: ResourceAmountData) {
     return this.totalAvailableTimeBlocks - _.sum(Object.values(pendingInvestment));
   }
 
-  setInvestmentAmount(data: { name: Resource; units: number; cost: number }) {
-    const pendingInventory = _.cloneDeep(this.pendingInvestments);
-    pendingInventory[data.name] = data.units;
-    const canAfford =
-      data.units >= 0 &&
-      data.units <= this.currentInventory[data.name] &&
-      this.getRemainingTimeBlocks(pendingInventory) >= 0;
+  setInvestmentAmount(data: { name: Resource; units: number }) {
+    const pendingInventory = { ...this.pendingInvestments, [data.name]: data.units };
+    const remaining = this.getRemainingTimeBlocks(pendingInventory);
+    if (
+      this.playerReady ||
+      !Number.isInteger(data.units) ||
+      data.units < 0 ||
+      data.units > this.currentInventory[data.name] ||
+      remaining < 0
+    ) {
+      return;
+    }
 
-    if (canAfford) {
-      this.api.investPendingTimeBlocks({
-        investment: data.name,
-        units: data.units,
-        role: this.$tstore.state.role,
-      });
+    this.api.investPendingTimeBlocks({
+      investment: data.name,
+      units: data.units,
+      role: this.$tstore.state.role,
+    });
+    if (remaining === 0) {
+      this.submitSelection();
     }
   }
 }

@@ -1,10 +1,11 @@
+import { resolve } from "node:path";
 import testDataSource from "@port-of-mars/server/datasource";
-import { loadFixtures } from "@port-of-mars/server/util";
+import { loadFixtures } from "@port-of-mars/server/fixtures";
 
 async function setup() {
   await testDataSource.initialize();
   await testDataSource.synchronize(); // Be cautious with this in a real DB
-  await loadFixtures();
+  await loadFixtures(testDataSource.manager, resolve("fixtures"));
 }
 
 setup().catch(err => {

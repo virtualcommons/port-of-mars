@@ -15,7 +15,11 @@
       :id="modalId"
       title="Report this player"
       centered
+      scrollable
       no-stacking
+      header-class="py-2 px-3"
+      body-class="p-2 p-sm-3"
+      footer-class="py-2 px-3"
       header-bg-variant="primary"
       header-border-variant="primary"
       body-bg-variant="dark"

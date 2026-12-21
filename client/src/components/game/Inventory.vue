@@ -1,51 +1,39 @@
 <template>
-  <b-row class="flex-column h-100 w-100 m-0 p-2 justify-content-center">
-    <!--    <b-row class="h-auto w-100 m-0 p-0 justify-content-center">-->
-    <b-button v-if="!hideCosts" block squared variant="outline-secondary" @click="toggleCosts">
-      Show Costs
-    </b-button>
-    <!--    </b-row>-->
-    <b-row
-      v-for="investment in investments"
-      :key="investment.name"
-      :style="backgroundColor(investment.name)"
-      class="w-100 m-0 p-3 justify-content-between align-items-center"
+  <div class="inventory">
+    <b-button
+      v-if="!hideCosts"
+      block
+      squared
+      variant="outline-light"
+      class="mb-1"
+      :aria-pressed="costsVisible"
+      @click="toggleCosts"
     >
-      <!-- costs -->
-      <b-col v-if="!hideCosts" v-show="costsVisible" md="4" class="m-0 p-0 text-left">
-        <p v-b-tooltip.hover.bottom class="mx-2 my-auto" title="Time Block Cost">
-          <span v-if="canInvest(investment.cost)">
-            {{ investment.cost }} <b-icon-clock-fill class="ml-1"></b-icon-clock-fill>
-          </span>
-          <span v-else>N/A</span>
-        </p>
-      </b-col>
-      <!-- influence -->
-      <b-col md="4" :lg="costsVisible ? 6 : 10" class="m-0 p-0 text-left">
-        <p class="my-auto">
-          <img
-            :src="$getAssetUrl(`icons/${investment.name}.svg`)"
-            alt="Influence"
-            style="height: 2rem; width: 2rem"
-          />
-          {{ investment.name }}
-        </p>
-      </b-col>
-      <!-- inventory amount -->
-      <b-col md="4" lg="2" class="m-0 p-0">
-        <p v-b-tooltip.hover.bottom class="my-auto" title="Inventory Amount">
-          <b-icon-bag-fill></b-icon-bag-fill>
-          <span class="ml-2">{{ investment.units }}</span>
-        </p>
-      </b-col>
-    </b-row>
-  </b-row>
+      {{ costsVisible ? "Hide Costs" : "Show Costs" }}
+    </b-button>
+    <ul class="p-0 m-0">
+      <li v-for="investment in investments" :key="investment.name">
+        <img :src="$getAssetUrl(`icons/${investment.name}.svg`)" width="24" height="24" alt="" />
+        <span class="text-capitalize">{{ investment.name }}</span>
+        <span v-if="!hideCosts && costsVisible" class="inventory-cost">
+          <b-icon-clock-fill aria-hidden="true" />
+          <span class="sr-only">Time Block cost:</span>
+          {{ canInvest(investment.cost) ? investment.cost : "N/A" }}
+        </span>
+        <span class="inventory-amount">
+          <b-icon-bag-fill aria-hidden="true" />
+          <span class="sr-only">Inventory amount:</span>
+          {{ investment.units }}
+        </span>
+      </li>
+    </ul>
+  </div>
 </template>
 
 <script lang="ts">
 import { Vue, Component, Prop } from "vue-property-decorator";
 import { Role, RESEARCHER } from "@port-of-mars/shared/types";
-import { Investment, Resource, RESOURCES, Phase } from "@port-of-mars/shared/types";
+import { RESOURCES } from "@port-of-mars/shared/types";
 
 @Component({
   components: {},
@@ -53,9 +41,10 @@ import { Investment, Resource, RESOURCES, Phase } from "@port-of-mars/shared/typ
 export default class Inventory extends Vue {
   @Prop({ default: true }) isSelf!: boolean;
   @Prop({ default: RESEARCHER }) role!: Role;
-  @Prop({ default: false }) displaySystemHealth!: boolean;
   @Prop({ default: false }) hideCosts!: boolean;
-  costsVisible: boolean = this.$tstore.state.userInterface.toggleResourceCost;
+  get costsVisible() {
+    return this.$tstore.state.userInterface.toggleResourceCost;
+  }
 
   get playerData() {
     return this.isSelf ? this.$tstore.getters.player : this.$tstore.state.players[this.role];
@@ -64,34 +53,12 @@ export default class Inventory extends Vue {
   get investments() {
     const p = this.playerData;
     const inventory = p.inventory;
-    const pendingInventory = p.pendingInvestments;
     const costs = p.costs;
     return RESOURCES.map(name => ({
       name,
-      units: inventory[name as Resource],
-      pendingUnits: pendingInventory[name as Resource],
-      cost: costs[name as Resource],
+      units: inventory[name],
+      cost: costs[name],
     }));
-  }
-
-  get contributedSystemHealth() {
-    const p = this.playerData;
-    const pendingInvestment = p.pendingInvestments;
-    const costs = p.costs;
-    return {
-      name: "System Health",
-      units: p.systemHealthChanges.investment,
-      pendingUnits: pendingInvestment.systemHealth,
-      cost: costs.systemHealth,
-    };
-  }
-
-  get costTogglerClass() {
-    return this.costsVisible ? "active" : "inactive";
-  }
-
-  get isPurchaseOrDiscardPhase() {
-    return Phase.purchase || Phase.discard;
   }
 
   canInvest(cost: number): boolean {
@@ -100,34 +67,41 @@ export default class Inventory extends Vue {
 
   toggleCosts() {
     this.$tstore.commit("SET_RESOURCE_COSTS_VISIBLE", !this.costsVisible);
-    this.costsVisible = this.$tstore.state.userInterface.toggleResourceCost;
-  }
-
-  backgroundColor(resource: Investment) {
-    let color;
-    switch (resource) {
-      case "culture":
-        color = "var(--color-Curator)";
-        break;
-      case "finance":
-        color = "var(--color-Entrepreneur)";
-        break;
-      case "government":
-        color = "var(--color-Politician)";
-        break;
-      case "legacy":
-        color = "var(--color-Pioneer)";
-        break;
-      case "science":
-        color = "var(--color-Researcher)";
-        break;
-      case "systemHealth":
-        color = "var(--color-Upkeep)";
-        break;
-      default:
-        color = "var(--light-shade-05)";
-    }
-    return { backgroundColor: color };
   }
 }
 </script>
+
+<style scoped>
+.inventory {
+  padding: 0.375rem;
+}
+
+.inventory li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border-bottom: 1px solid var(--light-shade-25);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.inventory li:last-child {
+  border-bottom: 0;
+}
+
+.inventory img {
+  flex: none;
+}
+
+.inventory-cost,
+.inventory-amount {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.inventory-amount {
+  margin-left: auto;
+}
+</style>

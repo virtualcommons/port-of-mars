@@ -21,7 +21,7 @@ import {
   TournamentStatus,
 } from "@port-of-mars/shared/types";
 import { TournamentRoundSignup } from "@port-of-mars/server/entity/TournamentRoundSignup";
-import { toUrl, ServerError, ValidationError } from "@port-of-mars/server/util";
+import { toUrl, ValidationError } from "@port-of-mars/server/util";
 import { settings, getLogger } from "@port-of-mars/server/settings";
 import { TOURNAMENT_DASHBOARD_PAGE } from "@port-of-mars/shared/routes";
 
@@ -128,44 +128,56 @@ export class TournamentService extends BaseService {
       );
       const users = await this.getSignedUpUsersForDate(roundDate.id);
       for (const user of users) {
-        // FIXME: consider using a template engine for emails
-        settings.emailer.sendMail(
-          {
-            from: `Port of Mars <${settings.supportEmail}>`,
-            to: user.email,
-            subject: "[Port of Mars] Launch Reminder: T-Minus 30 minutes",
-            text: `Hello ${user.username},
-            
-            The Port of Mars launch time that you signed up for is starting in
-            ${minutesUntilLaunch} minutes! Head over to the tournament dashboard at
-            ${tournamentDashboardUrl} and make sure you are
-            ready to join the lobby once it opens.
+        if (!user.email) {
+          continue;
+        }
+        try {
+          await settings.emailer.sendMail(
+            {
+              from: `Port of Mars <${settings.supportEmail}>`,
+              to: user.email,
+              subject: "[Port of Mars] Launch Reminder: T-Minus 30 minutes",
+              text: `Hello ${user.username},
 
-            Good luck!
-            the Port of Mars team
-            `,
-            html: `Hello ${user.username},
-            <p>
-            The Port of Mars launch time that you signed up for is starting in
-            <b>${minutesUntilLaunch} minutes!</b>
-            </p>
-            <p>
-            Head over to the <a href='${tournamentDashboardUrl}'>tournament dashboard</a>
-            and make sure you are ready to join the lobby once it opens.
-            </p>
-            <p>Good luck!</p>
-            <p><i>the Port of Mars team</i></p>
-            `,
-          },
-          function (err, info) {
-            if (err) {
-              logger.warn(`error : $err`);
-              throw new ServerError(err);
-            } else {
-              logger.info(`Successfully sent? %o`, info);
+              The Port of Mars launch time that you signed up for is starting in
+              ${minutesUntilLaunch} minutes! Head over to the tournament dashboard at
+              ${tournamentDashboardUrl} and make sure you are
+              ready to join the lobby once it opens.
+
+              Good luck!
+              the Port of Mars team
+              `,
+              html: `Hello ${user.username},
+              <p>
+              The Port of Mars launch time that you signed up for is starting in
+              <b>${minutesUntilLaunch} minutes!</b>
+              </p>
+              <p>
+              Head over to the <a href='${tournamentDashboardUrl}'>tournament dashboard</a>
+              and make sure you are ready to join the lobby once it opens.
+              </p>
+              <p>Good luck!</p>
+              <p><i>the Port of Mars team</i></p>
+              `,
+            },
+            {
+              template: "tournamentReminder",
+              idempotencyKey: `tournament/${roundDate.id}/${roundDate.date.getTime()}/${user.id}`,
+              variables: {
+                USERNAME: user.username,
+                LAUNCH_TIME: roundDate.date.toISOString().replace("T", " ").slice(0, 16) + " UTC",
+                TOURNAMENT_URL: tournamentDashboardUrl,
+              },
             }
-          }
-        );
+          );
+        } catch (error) {
+          logger.warn(
+            "Unable to send tournament reminder for round date %d to user ID %d (%s)",
+            roundDate.id,
+            user.id,
+            error instanceof Error ? error.message : "unknown error"
+          );
+        }
       }
     }
   }

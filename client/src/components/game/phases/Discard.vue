@@ -1,39 +1,28 @@
 <template>
-  <b-row class="h-100 w-100 p-0 m-0 tour-discard-action">
+  <b-row class="w-100 m-0 tour-discard-action">
     <!-- inventory -->
-    <b-col cols="5" class="d-flex flex-column w-100 py-2 light-shade-25-partition tour-inventory">
-      <b-row class="h-auto w-100 mx-auto p-3 justify-content-center header">
-        <p class="m-auto">Inventory</p>
-      </b-row>
-      <b-row class="flex-grow-1 w-100 my-3 mx-auto backdrop">
-        <b-col class="h-100 w-100 p-0 m-0" style="overflow-y: auto; overflow-x: hidden">
-          <div class="w-100 scrollable">
-            <Inventory :isSelf="true" :hideCosts="true" />
-          </div>
-        </b-col>
-      </b-row>
+    <b-col cols="12" md="4" class="phase-panel px-1 mb-2 tour-inventory">
+      <h2 class="phase-heading">Inventory</h2>
+      <div class="mt-2 backdrop">
+        <Inventory :isSelf="true" :hideCosts="true" />
+      </div>
     </b-col>
 
     <!-- discardable accomplishments -->
-    <b-col cols="7" class="d-flex flex-column h-100 w-100 py-2 tour-purchase">
-      <b-row class="h-auto w-100 mx-auto p-3 justify-content-center header">
-        <p class="m-auto">Discardable Accomplishments</p>
-      </b-row>
-      <b-row align-v="stretch" class="flex-grow-1 flex-column w-100 mx-auto my-3 p-2 backdrop">
-        <b-col>
-          <div class="h-100 p-2 scrollable" style="width: 95%">
-            <AccomplishmentCard
-              v-for="accomplishment in sortedAccomplishments"
-              :key="accomplishment.id"
-              :accomplishment="accomplishment"
-              :showCard="wasDiscarded(accomplishment.id)"
-              :enableModal="true"
-              :type="cardType"
-              @discarded="discardAccomplishment"
-            ></AccomplishmentCard>
-          </div>
-        </b-col>
-      </b-row>
+    <b-col cols="12" md="8" class="phase-panel px-1 tour-purchase">
+      <h2 class="phase-heading">Discardable Accomplishments</h2>
+      <p v-if="sortedAccomplishments.length === 0" class="m-2">No accomplishments available.</p>
+      <div v-else class="phase-card-list mt-2">
+        <AccomplishmentCard
+          v-for="accomplishment in sortedAccomplishments"
+          :key="accomplishment.id"
+          :accomplishment="accomplishment"
+          :showCard="wasDiscarded(accomplishment.id)"
+          :enableModal="true"
+          :type="cardType"
+          @discarded="discardAccomplishment"
+        />
+      </div>
     </b-col>
   </b-row>
 </template>
@@ -56,16 +45,18 @@ import { canPurchaseAccomplishment } from "@port-of-mars/shared/validation";
 })
 export default class Discard extends Vue {
   @Inject() readonly api!: GameRequestAPI;
-  // sort accomplishments by purchasable in ascending order
-  // static and is set when component is created; does not update with changes
-  private sortedAccomplishments = this.$tstore.getters.player.accomplishments.purchasable
-    .slice()
-    .sort((a: AccomplishmentData, b: AccomplishmentData) => {
-      return (
-        Number(canPurchaseAccomplishment(b, this.$store.getters.player.inventory)) -
-        Number(canPurchaseAccomplishment(a, this.$store.getters.player.inventory))
+  private sortedAccomplishments: AccomplishmentData[] = [];
+
+  created() {
+    const { accomplishments, inventory } = this.$tstore.getters.player;
+    this.sortedAccomplishments = accomplishments.purchasable
+      .slice()
+      .sort(
+        (a, b) =>
+          Number(canPurchaseAccomplishment(b, inventory)) -
+          Number(canPurchaseAccomplishment(a, inventory))
       );
-    });
+  }
 
   /**
    * Get card type: default (0), purchase (1), discard (2)
@@ -93,17 +84,3 @@ export default class Discard extends Vue {
   }
 }
 </script>
-
-<style lang="scss" scoped>
-.title {
-  margin: 0 1rem 0 0;
-  font-size: $font-med;
-  font-weight: $bold;
-  color: $phase-topbar-foreground;
-}
-
-.partition {
-  border-right: 0.2rem solid;
-  border-color: $light-shade-25;
-}
-</style>

@@ -1,46 +1,26 @@
 <template>
-  <b-row class="h-100 w-100 m-0 p-0">
-    <!--                   |
-          Game Information | Instructions / Active Events
-                           |                             -->
-    <!-- Game Information -->
-    <b-col class="w-100 tour-phase" cols="5">
-      <GameInformation></GameInformation>
-    </b-col>
-    <!-- Instructions / Active Events -->
-    <b-col class="h-100 w-100 m-0 p-0 justify-content-center" cols="7">
-      <b-row class="h-auto w-100 text-center">
-        <HUDRightButtons></HUDRightButtons>
-      </b-row>
-      <b-row class="w-100 h-75" style="background-color: rgba(241, 224, 197, 0.05)">
-        <!-- Phase Instructions View -->
-        <b-col v-show="currentView === view.PhaseInformation">
-          <div style="overflow-y: auto; overflow-x: hidden">
-            <PhaseInstructions></PhaseInstructions>
-          </div>
-        </b-col>
-        <!-- active events for a given round -->
-        <b-col v-show="currentView === view.ActiveEvents" class="w-100">
-          <b-row class="w-100 justify-content-center">
-            <p v-if="eventsForTheRound.length === 0" class="text-center m-3">No Active Events</p>
-
-            <div
-              class="position-absolute ml-4 my-3"
-              style="overflow-y: auto; overflow-x: hidden; max-height: 90%; max-width: 95%"
-            >
-              <EventCard
-                v-for="(event, index) in eventsForTheRound"
-                :key="index"
-                :event="event"
-                :visible="eventVisible(index)"
-                :enableModal="false"
-              />
-            </div>
-          </b-row>
-        </b-col>
-      </b-row>
-    </b-col>
-  </b-row>
+  <div class="round-hud">
+    <div class="tour-phase">
+      <GameInformation />
+    </div>
+    <div class="phase-help">
+      <HUDRightButtons />
+      <div v-show="currentView === view.PhaseInformation" class="backdrop">
+        <PhaseInstructions />
+      </div>
+      <div v-show="currentView === view.ActiveEvents" class="active-events backdrop p-2">
+        <p v-if="eventsForTheRound.length === 0" class="text-center mb-0">No Active Events</p>
+        <EventCard
+          v-for="(event, index) in eventsForTheRound"
+          :key="index"
+          :event="event"
+          :active="eventActive(index)"
+          :visible="eventVisible(index)"
+          :enableModal="false"
+        />
+      </div>
+    </div>
+  </div>
 </template>
 
 <script lang="ts">
@@ -77,8 +57,28 @@ export default class HUDRight extends Vue {
     return this.$tstore.state.marsEventsProcessed;
   }
 
+  private eventActive(index: number) {
+    return this.$tstore.state.phase === Phase.events && index === this.eventsProcessed;
+  }
+
   private eventVisible(index: number) {
     return this.$tstore.state.phase !== Phase.events || index <= this.eventsProcessed;
   }
 }
 </script>
+
+<style scoped>
+.round-hud {
+  display: grid;
+  grid-template-columns: minmax(7rem, 2fr) minmax(0, 3fr);
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.phase-help {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+</style>

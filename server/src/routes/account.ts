@@ -36,7 +36,7 @@ accountRouter.post("/grant-consent", async (req: Request, res: Response, next: N
     const updatedUser = await services.account.grantConsent(user.id);
     res.json(updatedUser);
   } catch (e) {
-    logger.warn("Unable to grant consent for user %o", user);
+    logger.warn("Unable to grant consent for user ID %d", user.id);
     next(e);
   }
 });
@@ -77,9 +77,7 @@ accountRouter.post(
       await s.account.verifyUnregisteredUser(user, registrationToken);
       res.json(await s.settings.isTournamentEnabled());
     } catch (e) {
-      logger.warn(
-        `Unable to verify unregistered user ${user.username} with token ${registrationToken}}`
-      );
+      logger.warn("Unable to verify email for user ID %d", user.id);
       next(e);
     }
   }

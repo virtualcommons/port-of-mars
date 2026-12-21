@@ -46,7 +46,7 @@ tournamentRouter.get("/invite-status", async (req: Request, res: Response, next)
     const tournamentData = await getServices().tournament.getTournamentRoundInviteStatus(user);
     res.json(tournamentData);
   } catch (e) {
-    logger.fatal("Unable to get tournament invite status for user %o", req);
+    logger.fatal("Unable to get tournament invite status for user ID %s", (req.user as User)?.id);
     logger.fatal(e as Error);
     next(e);
   }

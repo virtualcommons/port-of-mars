@@ -8,19 +8,19 @@
     :autoplay-timeout="3000"
   >
     <slide :index="0">
-      <img :src="$getAssetUrl(`images/character-Curator.png`)" />
+      <img :src="$getAssetUrl(`images/character-Curator.png`)" alt="Curator" />
     </slide>
     <slide :index="1">
-      <img :src="$getAssetUrl(`images/character-Entreprenuer.png`)" />
+      <img :src="$getAssetUrl(`images/character-Entreprenuer.png`)" alt="Entrepreneur" />
     </slide>
     <slide :index="2">
-      <img :src="$getAssetUrl(`images/character-Pioneer.png`)" />
+      <img :src="$getAssetUrl(`images/character-Pioneer.png`)" alt="Pioneer" />
     </slide>
     <slide :index="3">
-      <img :src="$getAssetUrl(`images/character-Politician.png`)" />
+      <img :src="$getAssetUrl(`images/character-Politician.png`)" alt="Politician" />
     </slide>
     <slide :index="4">
-      <img :src="$getAssetUrl(`images/character-Researcher.png`)" />
+      <img :src="$getAssetUrl(`images/character-Researcher.png`)" alt="Researcher" />
     </slide>
   </carousel-3d>
 </template>

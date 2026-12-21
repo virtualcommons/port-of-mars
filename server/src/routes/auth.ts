@@ -13,11 +13,9 @@ export const authRouter = Router();
 
 if (isDevOrStaging()) {
   authRouter.post("/login", passport.authenticate("local"), function (req, res) {
-    const _sessionId = req.sessionID;
-    logger.info(`dev/testing auth for user ${req.user}, setting session id ${_sessionId}`);
-    res.cookie("connect.sid", _sessionId, { signed: true });
-    const sessionCookie: any = res.getHeaders()["set-cookie"];
-    logger.info(sessionCookie);
+    res.cookie("connect.sid", req.sessionID, { signed: true });
+    const sessionCookie = res.getHeader("set-cookie");
+    logger.info("Test sign-in succeeded for user ID %d", (req.user as User).id);
     res.json({ user: req.user, sessionCookie });
   });
 }
@@ -42,7 +40,7 @@ authRouter.get(
 );
 
 authRouter.get("/google/failure", function (req, res) {
-  logger.fatal("google login failure, user: %o ", req);
+  logger.warn("Google sign-in failed");
   res.redirect(toUrl(LOGIN_PAGE));
 });
 
@@ -50,50 +48,16 @@ authRouter.get("/google/success", function (req, res) {
   if (req.user) {
     const user = req.user as User;
     if (!user.isActive) {
-      logger.warn("inactivated user attempted to login %o", user);
+      logger.warn("Google sign-in rejected for inactive user ID %d", user.id);
       res.redirect(toUrl(LOGIN_PAGE));
     } else if (getServices().account.isRegisteredAndValid(user)) {
       res.redirect(toUrl(FREE_PLAY_LOBBY_PAGE));
     } else {
-      logger.warn("invalid / unregistered user %o", user);
+      logger.info("Google sign-in sent user ID %d to registration", user.id);
       res.redirect(toUrl(CONSENT_PAGE));
     }
   } else {
-    logger.warn("no user on the request, returning to login %o", req);
-    res.redirect(toUrl(LOGIN_PAGE));
-  }
-});
-
-authRouter.get("/facebook", passport.authenticate("facebook", { scope: "email" }));
-
-authRouter.get(
-  "/facebook/callback",
-  passport.authenticate("facebook", {
-    successRedirect: "/auth/facebook/success",
-    failureRedirect: "/auth/facebook/failure",
-  })
-);
-
-authRouter.get("/facebook/failure", function (req, res) {
-  logger.debug("facebook login failure, user: %o ", req);
-  res.redirect(toUrl(LOGIN_PAGE));
-});
-
-authRouter.get("/facebook/success", function (req, res) {
-  logger.debug("facebook login success, user: %o ", req);
-  if (req.user) {
-    const user = req.user as User;
-    if (!user.isActive) {
-      logger.warn("inactivated user attempted to login %o", user);
-      res.redirect(toUrl(LOGIN_PAGE));
-    } else if (getServices().account.isRegisteredAndValid(user)) {
-      res.redirect(toUrl(FREE_PLAY_LOBBY_PAGE));
-    } else {
-      logger.warn("invalid / unregistered user %o", user);
-      res.redirect(toUrl(CONSENT_PAGE));
-    }
-  } else {
-    logger.warn("no user on the request, returning to login %o", req);
+    logger.warn("Google sign-in completed without a user");
     res.redirect(toUrl(LOGIN_PAGE));
   }
 });

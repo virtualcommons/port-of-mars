@@ -1,106 +1,49 @@
 <template>
-  <b-container no-gutters fluid class="h-100">
-    <b-row align-v="stretch" align-h="center" class="h-100 w-100 text-center">
-      <b-col
-        v-for="(value, resource) in validResources"
-        :key="resource"
-        class="m-1 px-2 light-shade-05-border backdrop"
-        style="border: 0.2rem solid var(--light-shade-25)"
-        cols="3"
+  <div>
+    <p v-if="!visibleResources.length" class="mb-0 small">No resources to offer.</p>
+    <div v-for="resource in visibleResources" :key="resource" class="trade-option">
+      <span class="trade-resource text-capitalize">
+        <img :src="$getAssetUrl(`icons/${resource}.svg`)" width="20" height="20" alt="" />
+        <span>{{ resource }}</span>
+      </span>
+      <b-form-spinbutton
+        :value="resources[resource]"
+        :aria-label="`${resource.charAt(0).toUpperCase() + resource.slice(1)} ${
+          isOffer ? 'offered' : 'requested'
+        }`"
+        size="sm"
+        inline
+        :disabled="!selectedPlayer"
+        :min="0"
+        :max="isOffer ? playerInventory[resource] : 999"
+        class="trade-stepper"
+        @input="setAmount(resource, $event)"
       >
-        <b-col class="w-100 m-0 p-0" style="color: var(--dark-shade)">
-          <p class="text-capitalize my-2" style="background-color: var(--light-shade)">
-            {{ resource }}
-          </p>
-        </b-col>
-
-        <b-row class="pb-2 pr-2">
-          <b-img
-            v-bind="mainProps"
-            rounded="circle"
-            :src="$getAssetUrl(`icons/${resource}.svg`)"
-            :alt="resource"
-            class="m-3"
-          >
-          </b-img
-          ><b-form-spinbutton
-            v-model="resources[resource]"
-            v-if="mode === 'outgoing'"
-            vertical
-            size="sm"
-            min="0"
-            :max="playerInventory[resource]"
-            :disabled="playerInventory[resource] === 0 || !hasSelectedPlayer"
-            @change="resourceReader(resources)"
-            class="mr-2"
-          >
-            <template #decrement>
-              <b-icon-dash scale="1.00" color="white"></b-icon-dash>
-            </template>
-            <template #increment>
-              <b-icon-plus scale="1.00" color="white"></b-icon-plus>
-            </template>
-          </b-form-spinbutton>
-          <b-form-spinbutton
-            v-else
-            v-model="resources[resource]"
-            vertical
-            size="sm"
-            :disabled="!hasSelectedPlayer"
-            min="0"
-            max="999"
-            @change="resourceReader(resources)"
-            class="mr-2"
-          >
-            <template #decrement>
-              <b-icon-dash scale="1.00" color="white"></b-icon-dash>
-            </template>
-            <template #increment>
-              <b-icon-plus scale="1.00" color="white"></b-icon-plus>
-            </template>
-          </b-form-spinbutton>
-        </b-row>
-      </b-col>
-    </b-row>
-  </b-container>
+        <template #decrement><b-icon-dash class="text-light" /></template>
+        <template #increment><b-icon-plus class="text-light" /></template>
+      </b-form-spinbutton>
+    </div>
+  </div>
 </template>
 
 <script lang="ts">
 import { Vue, Component, Prop } from "vue-property-decorator";
-import { ResourceAmountData } from "@port-of-mars/shared/types";
+import { Resource, ResourceAmountData } from "@port-of-mars/shared/types";
 
 @Component({})
 export default class TradeOptions extends Vue {
-  // the text that displays what type of option set it is
-  @Prop({ default: "" }) text!: string;
+  @Prop({ required: true }) mode!: "incoming" | "outgoing";
+  @Prop({ required: true }) resources!: ResourceAmountData;
 
-  // mode -> 'incoming' | 'outgoing'
-  @Prop({ default: "" }) mode!: string;
+  get isOffer() {
+    return this.mode === "outgoing";
+  }
 
-  // the way the parent gets the updates from the child
-  @Prop() resourceReader!: any;
-
-  //the starting values inherited from the parent
-  @Prop() resources!: ResourceAmountData;
-
-  mainProps = {
-    center: true,
-    fluid: true,
-    blankColor: "#bbb",
-    width: 50,
-    height: 50,
-  };
-
-  get validResources() {
-    if (this.mode === "outgoing") {
-      return Object.keys(this.resources)
-        .filter(resource => this.playerInventory[resource] > 0)
-        .reduce((obj, key) => {
-          return Object.assign(obj, { [key]: this.resources[key as keyof ResourceAmountData] });
-        }, {} as ResourceAmountData);
-    } else {
-      return this.resources;
-    }
+  get visibleResources() {
+    const resources = Object.keys(this.resources) as Resource[];
+    return this.isOffer
+      ? resources.filter(resource => this.playerInventory[resource] > 0)
+      : resources;
   }
 
   get selectedPlayer() {
@@ -108,18 +51,58 @@ export default class TradeOptions extends Vue {
   }
 
   get playerInventory() {
-    return this.$store.getters.player.inventory;
+    return this.$tstore.getters.player.inventory;
   }
 
-  hasSelectedPlayer() {
-    console.log("selectedPLayer: ", this.selectedPlayer);
-    return this.selectedPlayer != "";
+  setAmount(resource: Resource, units: number) {
+    if (this.selectedPlayer && Number.isInteger(units) && units !== this.resources[resource]) {
+      this.$emit("update", { ...this.resources, [resource]: units });
+    }
   }
 }
 </script>
-<style lang="scss" scoped>
-.b-form-spinbutton.disabled,
-.b-form-spinbutton.readonly {
-  background-color: $dark-shade-75;
+<style scoped>
+.trade-option,
+.trade-resource {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.trade-option {
+  justify-content: space-between;
+  padding-block: 0.25rem;
+  border-bottom: 1px solid var(--light-shade-25);
+}
+
+.trade-option:last-child {
+  border-bottom: 0;
+}
+
+.trade-resource {
+  min-width: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.trade-resource img {
+  flex: none;
+}
+
+.trade-stepper {
+  flex: 0 0 5.25rem;
+}
+
+.trade-stepper :deep(button) {
+  flex: 0 0 1.5rem;
+  padding-inline: 0;
+}
+
+.trade-stepper :deep(output) {
+  min-width: 2rem;
+}
+
+.trade-stepper.disabled {
+  background-color: var(--dark-shade);
 }
 </style>

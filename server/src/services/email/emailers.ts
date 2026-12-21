@@ -1,46 +1,116 @@
-import Mail from "nodemailer/lib/mailer";
-
-import { settings } from "@port-of-mars/server/settings";
-
+import { randomUUID } from "crypto";
+import { setTimeout as delay } from "timers/promises";
 import * as nodemailer from "nodemailer";
 import mailgunTransport from "nodemailer-mailgun-transport";
+import { Resend } from "resend";
+import type { LogService } from "@port-of-mars/server/services/logging";
 
-type EmailCallback = (err: any, info: any) => void;
+interface EmailMessage {
+  from: string;
+  to: string;
+  bcc?: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+interface EmailDelivery {
+  template: "verification" | "tournamentReminder";
+  variables: Record<string, string | number>;
+  idempotencyKey?: string;
+}
+
+interface ResendOptions {
+  apiKey: string;
+  from: string;
+  replyTo: string;
+  templateIds: Record<EmailDelivery["template"], string>;
+}
 
 export interface Emailer {
-  sendMail(content: Mail.Options, callback?: EmailCallback): void;
-  lastEmail?: Mail.Options;
+  sendMail(content: EmailMessage, delivery?: EmailDelivery): Promise<void>;
+  lastEmail?: EmailMessage;
 }
 
 export class MemoryEmailer implements Emailer {
-  emails: Array<Mail.Options> = [];
+  emails: Array<EmailMessage> = [];
 
-  sendMail(content: Mail.Options) {
-    // FIXME: can't use settings.getLogger due to circular import
-    const logger = settings.logging.getLogger(__filename);
+  async sendMail(content: EmailMessage) {
     this.emails.push(content);
-    logger.debug("sending email: %o", content);
   }
 
-  get lastEmail(): Mail.Options | undefined {
-    return this.emails.length > 0 ? this.emails[this.emails.length - 1] : undefined;
+  get lastEmail(): EmailMessage | undefined {
+    return this.emails[this.emails.length - 1];
   }
 }
 
 export class MailgunEmailer implements Emailer {
-  opts: any;
-  transport: any;
+  private readonly transport: ReturnType<typeof nodemailer.createTransport>;
 
   constructor(auth: { api_key: string; domain: string }) {
-    if (!auth.api_key || !auth.domain) {
-      auth.api_key = "invalid-api-key";
-      auth.domain = "example.com";
-    }
-    this.opts = { auth };
-    this.transport = nodemailer.createTransport(mailgunTransport(this.opts));
+    this.transport = nodemailer.createTransport(
+      mailgunTransport(
+        auth.api_key ? { auth } : { auth: { api_key: "invalid-api-key", domain: "example.com" } }
+      )
+    );
   }
 
-  sendMail(content: Mail.Options, callback?: EmailCallback) {
-    this.transport.sendMail(content, callback);
+  async sendMail(content: EmailMessage): Promise<void> {
+    await this.transport.sendMail(content);
+  }
+}
+
+export class ResendEmailer implements Emailer {
+  private readonly client: Resend;
+
+  constructor(
+    private readonly options: ResendOptions,
+    private readonly logger: Pick<LogService, "info">
+  ) {
+    this.client = new Resend(options.apiKey);
+  }
+
+  async sendMail(message: EmailMessage, delivery?: EmailDelivery): Promise<void> {
+    const { to, subject, html, text } = message;
+    const payload = {
+      from: this.options.from,
+      to,
+      replyTo: this.options.replyTo,
+      ...(delivery
+        ? {
+            template: {
+              id: this.options.templateIds[delivery.template],
+              variables: delivery.variables,
+            },
+          }
+        : { subject, html, text }),
+    };
+    const idempotencyKey = delivery?.idempotencyKey ?? randomUUID();
+
+    for (let attempt = 0; ; attempt++) {
+      const { data, error, headers } = await this.client.emails.send(payload, { idempotencyKey });
+      if (!error) {
+        this.logger.info("Resend accepted email %s", data.id);
+        return;
+      }
+
+      const status = error.statusCode;
+      const retryable =
+        status === null || status === 429 || (typeof status === "number" && status >= 500);
+      if (attempt === 2 || !retryable) {
+        throw new Error(`Resend rejected email (${error.name}, HTTP ${status ?? "unavailable"})`);
+      }
+      const retryAfter = headers?.["retry-after"];
+      const retryAfterMs = retryAfter
+        ? /^\d+$/.test(retryAfter)
+          ? Number(retryAfter) * 1000
+          : Date.parse(retryAfter) - Date.now()
+        : 0;
+      // Let the caller retry later if Resend asks for a longer wait.
+      if (retryAfterMs > 5000) {
+        throw new Error(`Resend asked to retry email later (${error.name})`);
+      }
+      await delay(Math.max(500 * 2 ** attempt, retryAfterMs || 0));
+    }
   }
 }

@@ -1,6 +1,6 @@
 <template>
-  <div class="backdrop d-flex justify-content-center align-items-center">
-    <b-container class="h-100 solo-dashboard-container content-container p-0" no-gutters>
+  <div class="backdrop d-flex align-items-start justify-content-center">
+    <b-container class="solo-dashboard-container content-container p-0" no-gutters>
       <Splash v-if="!started" @begin="begin" />
       <GameOver
         v-else-if="isGameOver"
@@ -80,6 +80,5 @@ export default class SoloGame extends Vue {
 
 .solo-dashboard-container {
   max-width: 1200px;
-  max-height: 700px;
 }
 </style>

@@ -1,50 +1,31 @@
 <template>
-  <b-container>
-    <b-row
-      class="m-0 p-0"
-      style="
-        cursor: pointer;
-        transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
-      "
-      fluid
+  <b-container fluid class="px-0">
+    <button
       v-b-modal="`${role}-modal`"
+      type="button"
+      class="player-score w-100 d-flex align-items-center px-2 py-1 text-left font-weight-bold"
     >
-      <b-col cols="3" class="h-100 w-100">
-        <b-row
-          :style="indicatorStyle"
-          class="p-1 my-2 mx-auto"
-          style="
-            border-radius: 50%;
-            height: 4rem;
-            width: 4rem;
-            transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
-          "
-        >
-          <b-col :style="frameColor" class="w-100 h-100 m-0 p-0" style="border-radius: 50%">
-            <img
-              :src="playerRoleImage"
-              alt="Player Image"
-              style="object-fit: cover"
-              class="w-100 h-100 m-0 p-0"
-            />
-          </b-col>
-        </b-row>
-      </b-col>
-      <b-col cols="9" class="h-100 w-100 my-2">
-        <p class="font-weight-bold m-0 p-0" style="font-size: 1.5rem">{{ role }}</p>
-        <p class="font-weight-bold m-0 p-0" style="font-size: 1rem">Score: {{ victoryPoints }}</p>
-      </b-col>
-    </b-row>
+      <span class="player-portrait" :style="indicatorStyle">
+        <img :src="playerRoleImage" :style="frameColor" alt="" class="d-block w-100 h-100" />
+      </span>
+      <span class="player-details">
+        <span class="player-role d-block">{{ role }}</span>
+        <span class="d-block">Score: {{ victoryPoints }}</span>
+      </span>
+    </button>
     <b-modal
       :id="`${role}-modal`"
       :title="`CONFIDENTIAL: ${role} Dossier`"
       centered
+      scrollable
       no-stacking
       hide-footer
       header-bg-variant="primary"
       header-border-variant="primary"
       body-bg-variant="dark"
-      size="xl"
+      header-class="py-2 px-3"
+      body-class="p-2 p-sm-3"
+      size="lg"
     >
       <PlayerModal :role="role"></PlayerModal>
     </b-modal>
@@ -87,3 +68,45 @@ export default class OtherPlayers extends Vue {
   }
 }
 </script>
+
+<style scoped lang="scss">
+.player-score {
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: $ruda;
+  line-height: 1.25;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}
+
+.player-portrait {
+  flex: 0 0 2.125rem;
+  padding: 0.125rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+
+  img {
+    border-radius: inherit;
+    object-fit: cover;
+  }
+}
+
+.player-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.player-role {
+  font-size: 0.9375rem;
+}
+
+.player-details > :last-child {
+  font-size: 0.8125rem;
+}
+</style>

@@ -1,52 +1,47 @@
 <template>
-  <b-container fluid no-gutters class="h-100">
-    <b-row no-gutters class="w-100" align="center">
-      <b-col cols="8">
-        <TradeRequest></TradeRequest>
-      </b-col>
-      <b-col cols="4">
-        <b-button-group class="w-100 mb-2">
-          <b-button
-            squared
-            @click="switchView(false)"
-            :variant="switchView == false ? 'secondary' : 'outline-secondary'"
-          >
-            Accomplishments
-          </b-button>
-          <b-button
-            squared
-            @click="switchView(true)"
-            :variant="switchView == true ? 'secondary' : 'outline-secondary'"
-          >
-            Inventory
-          </b-button>
-        </b-button-group>
-        <b-row v-if="selectedView === true" class="w-100 my-2 backdrop">
-          <div class="w-100 h-100 p-4" style="overflow-y: auto; overflow-x: hidden">
-            <Inventory :isSelf="true"></Inventory>
-          </div>
-        </b-row>
-        <b-row v-if="selectedView === false" class="w-100 my-2 backdrop">
-          <div class="h-100 w-100 p-4" style="overflow-y: auto; overflow-x: hidden">
-            <AccomplishmentCard
-              v-for="accomplishment in activeAccomplishments"
-              :key="accomplishment.id"
-              :accomplishment="accomplishment"
-              :showDescription="false"
-            ></AccomplishmentCard>
-          </div>
-        </b-row>
-      </b-col>
-    </b-row>
-  </b-container>
+  <div class="trade-dialog">
+    <TradeRequest @submitted="$emit('submitted')" />
+    <aside aria-label="Trade reference">
+      <b-button-group size="sm" class="modal-view-switch w-100 mb-2">
+        <b-button
+          squared
+          :pressed="!showInventory"
+          :variant="showInventory ? 'outline-light' : 'light'"
+          @click="showInventory = false"
+        >
+          Accomplishments
+        </b-button>
+        <b-button
+          squared
+          :pressed="showInventory"
+          :variant="showInventory ? 'light' : 'outline-light'"
+          @click="showInventory = true"
+        >
+          Inventory
+        </b-button>
+      </b-button-group>
+      <div v-if="showInventory" class="backdrop">
+        <Inventory :isSelf="true" />
+      </div>
+      <p v-else-if="!activeAccomplishments.length" class="mb-0 p-2 backdrop">
+        No available accomplishments.
+      </p>
+      <div v-else class="trade-reference-cards">
+        <AccomplishmentCard
+          v-for="accomplishment in activeAccomplishments"
+          :key="accomplishment.id"
+          :accomplishment="accomplishment"
+        />
+      </div>
+    </aside>
+  </div>
 </template>
 
 <script lang="ts">
-import { Component, Inject, Vue } from "vue-property-decorator";
+import { Component, Vue } from "vue-property-decorator";
 import TradeRequest from "@port-of-mars/client/components/game/phases/trade/TradeRequest.vue";
 import Inventory from "@port-of-mars/client/components/game/Inventory.vue";
 import AccomplishmentCard from "@port-of-mars/client/components/game/accomplishments/AccomplishmentCard.vue";
-import { TutorialAPI } from "@port-of-mars/client/api/tutorial/request";
 
 @Component({
   components: {
@@ -56,12 +51,7 @@ import { TutorialAPI } from "@port-of-mars/client/api/tutorial/request";
   },
 })
 export default class TradeRequestModal extends Vue {
-  @Inject() readonly api!: TutorialAPI;
-  selectedView: boolean = false;
-
-  switchView(view: boolean) {
-    this.selectedView = view;
-  }
+  showInventory = false;
 
   get activeAccomplishments() {
     return this.$tstore.getters.player.accomplishments.purchasable;
@@ -69,29 +59,34 @@ export default class TradeRequestModal extends Vue {
 }
 </script>
 
-<style lang="scss" scoped>
-.inventory-wrapper {
-  flex: 1;
-  width: 100%;
-  overflow-y: hidden;
+<style scoped>
+.modal-view-switch :deep(.btn.active) {
+  color: var(--black);
 }
 
-.inventory {
-  width: 100%;
-  overflow-y: auto;
+.trade-dialog,
+.trade-reference-cards {
+  display: grid;
+  gap: 0.5rem;
 }
 
-.accomplishment-cards-wrapper {
-  flex: 1;
-  width: 100%;
-  padding: 0.5rem;
-  background-color: $light-shade-05;
-  overflow-y: auto;
+.trade-dialog {
+  gap: 0.75rem;
+  align-items: start;
 }
 
-.accomplishment-cards {
-  width: 100%;
-  @include make-column-and-top;
-  overflow-y: auto;
+.trade-dialog > * {
+  min-width: 0;
+}
+
+.trade-reference-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-auto-rows: 1fr;
+}
+
+@media (min-width: 992px) {
+  .trade-dialog {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
 }
 </style>

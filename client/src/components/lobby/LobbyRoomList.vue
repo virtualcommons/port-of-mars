@@ -1,17 +1,19 @@
 <template>
-  <b-row class="h-100 w-100" no-gutters>
-    <b-col cols="7">
-      <div id="rooms" class="h-100 content-container mr-3">
+  <b-row class="w-100 m-0" no-gutters>
+    <b-col cols="12" md="8" class="mb-2 mb-md-0">
+      <div id="rooms" class="content-container mr-md-3">
         <b-table
           dark
-          sticky-header
-          class="h-100 m-0 custom-table"
-          style="max-height: none"
+          responsive
+          small
+          show-empty
+          class="m-0 custom-table"
           :fields="roomFields"
           :items="rooms"
           sort-by="dateCreated"
           :sort-desc="true"
         >
+          <template #empty>No open rooms. Create one to get started.</template>
           <template #cell(numClients)="data">
             <b-icon-person-fill v-for="i in data.item.numClients" :key="'filled-' + i" />
             <b-icon-person-fill
@@ -37,6 +39,7 @@
             <b-button
               v-if="!refreshingRoomList"
               size="sm"
+              aria-label="Refresh room list"
               variant="link"
               class="float-right p-0"
               @click="refreshRoomList"
@@ -57,41 +60,38 @@
         </b-table>
       </div>
     </b-col>
-    <b-col cols="5">
-      <div id="actions" class="pl-3">
+    <b-col cols="12" md="4">
+      <div id="actions">
         <b-button
-          size="lg"
           v-if="rooms.length > 0"
           title="Join the room with the most players"
           variant="primary"
-          class="w-100 mb-3"
+          class="lobby-action join-action w-100 mb-2 py-2 font-weight-bold"
           @click.once="joinFullestRoom"
           :disabled="isBanned"
         >
-          <h4>Join Existing Room</h4>
+          Join Existing Room
         </b-button>
         <b-button
-          size="lg"
           variant="success"
-          class="w-100 mb-3"
+          class="lobby-action w-100 mb-2 py-2 font-weight-bold"
           @click.once="
             $emit('createRoom');
             clickedCreateRoom = true;
           "
           :disabled="isBanned"
         >
-          <h4>Create Room</h4>
+          Create Room
         </b-button>
         <b-button
-          size="lg"
           variant="warning"
-          class="w-100 mb-3"
+          class="lobby-action w-100 mb-2 py-2 font-weight-bold"
           @click.once="$emit('startSoloWithBots')"
           :disabled="isBanned"
         >
-          <h4>Play vs Bots</h4>
+          Play vs Bots
         </b-button>
-        <p class="text-muted">
+        <p class="mb-0">
           <small>
             Participation outside of scheduled tournaments is purely for fun or practice and does
             not result in any monetary reward.
@@ -183,4 +183,17 @@ export default class LobbyRoomList extends Vue {
 }
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.lobby-action {
+  color: var(--black);
+}
+
+.join-action {
+  border-color: var(--trade-request-blue);
+  background-color: var(--trade-request-blue);
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+}
+</style>

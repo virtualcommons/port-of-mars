@@ -3,13 +3,19 @@ import { Sfx } from "@port-of-mars/shared/game/responses";
 import { SERVER_URL_HTTP } from "@port-of-mars/shared/settings";
 import { Howl } from "howler";
 
+const assetUrls = import.meta.glob<string>(
+  "./assets/{characters,icons,images,sfx,sponsors}/*.{png,svg,mp3}",
+  { eager: true, import: "default", query: "?url" }
+);
+
 export function url(path: string) {
   // workaround to connect to localhost:2567 server endpoints
   return `${SERVER_URL_HTTP}${path}`;
 }
 
 export function getAssetUrl(path: string) {
-  return new URL(`./assets/${path}`, import.meta.url).href;
+  const relativePath = `./assets/${path}`;
+  return assetUrls[relativePath] ?? new URL(relativePath, import.meta.url).href;
 }
 
 export class SfxCache {

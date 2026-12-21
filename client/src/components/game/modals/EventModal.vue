@@ -1,34 +1,19 @@
 <template>
-  <b-container fluid class="h-100 p-0 mx-0" style="border: none">
-    <b-row align-v="center" class="w-100 mx-0 mt-2 p-0 text-center">
-      <!-- Event name | Active event indicator -->
-      <b-col class="w-100 text-center">
-        <h5 class="p-2" style="background-color: var(--light-shade); color: black">
-          {{ modalData.name }}
-        </h5>
-        <b-badge v-if="showActiveIndicator" variant="success"> Active </b-badge>
-      </b-col>
-
-      <div class="w-100"></div>
-
-      <b-col class="w-100 pt-4 px-3 m-0 text-center">
-        <p>{{ modalData.effect !== "" ? modalData.effect : "No special effect" }}</p>
-        <p class="text-left my-4 font-italic">
-          {{ modalData.flavorText }}
-        </p>
-      </b-col>
-
-      <div class="w-100"></div>
-
-      <b-col class="w-100 pt-1 m-0 text-center">
-        <p class="font-weight-bold">
-          Duration:
-          <template v-if="modalData.duration > 1"> {{ modalData.elapsed }} of </template>
-          {{ modalData.duration }} Round(s)
-        </p>
-      </b-col>
-    </b-row>
-  </b-container>
+  <div class="event-details">
+    <div class="d-flex flex-wrap align-items-center mb-2">
+      <h3 class="event-title mb-0 mr-2">{{ modalData.name }}</h3>
+      <b-badge v-if="showActiveIndicator" variant="success">Active</b-badge>
+    </div>
+    <p class="mb-2">{{ modalData.effect || "No special effect" }}</p>
+    <p v-if="modalData.flavorText" class="mb-2 font-italic">{{ modalData.flavorText }}</p>
+    <p class="mb-0 font-weight-bold">
+      Duration:
+      <template v-if="modalData.duration > 1 && modalData.elapsed != null"
+        >{{ modalData.elapsed }} of</template
+      >
+      {{ modalData.duration }} {{ modalData.duration === 1 ? "round" : "rounds" }}
+    </p>
+  </div>
 </template>
 
 <script lang="ts">
@@ -47,9 +32,18 @@ export default class EventModal extends Vue {
       effect: undefined,
     }),
   })
-  modalData!: MarsEventData;
+  modalData!: MarsEventData & { elapsed?: number };
   @Prop({ default: false }) showActiveIndicator!: boolean;
 }
 </script>
 
-<style></style>
+<style scoped>
+.event-details {
+  color: var(--light-shade);
+}
+
+.event-title {
+  color: var(--light-accent);
+  font-size: 1.125rem;
+}
+</style>

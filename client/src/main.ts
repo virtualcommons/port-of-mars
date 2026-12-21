@@ -1,9 +1,7 @@
 import { BootstrapVue, IconsPlugin } from "bootstrap-vue";
 import * as Colyseus from "colyseus.js";
-import Vue from "vue";
+import Vue, { createApp } from "vue";
 import VueGtag from "vue-gtag";
-import VueMeta from "vue-meta";
-import Vuex from "vuex";
 import * as Sentry from "@sentry/vue";
 import { settings, isStagingOrProduction, SERVER_URL_WS } from "@port-of-mars/shared/settings";
 import { Ajax } from "@port-of-mars/client/plugins/ajax";
@@ -13,24 +11,27 @@ import App from "./App.vue";
 import router from "./router";
 import store from "./store";
 
-Vue.use(Vuex);
-Vue.use(TypedStore);
-Vue.use(Ajax, { router, store });
+// Vue 2's recursive data merge can recurse into cyclic component state.
+Vue.configureCompat({ OPTIONS_DATA_MERGE: false });
 Vue.use(BootstrapVue);
-Vue.use(VueMeta);
 Vue.use(IconsPlugin); // FIXME: import only the icons we need
-Vue.config.productionTip = false;
+
+const app = createApp(App);
+app.use(store);
+app.use(TypedStore, store);
+app.use(Ajax, { router, store });
+app.use(router);
 
 if (isStagingOrProduction()) {
   Sentry.init({
     dsn: import.meta.env.SHARED_SENTRY_DSN,
     integrations: [
       Sentry.browserTracingIntegration({ router }),
-      Sentry.vueIntegration({ Vue, tracingOptions: { trackComponents: true } }),
+      Sentry.vueIntegration({ app, tracingOptions: { trackComponents: true } }),
     ],
     tracesSampleRate: 1,
   });
-  Vue.use(
+  app.use(
     VueGtag,
     {
       config: {
@@ -41,23 +42,16 @@ if (isStagingOrProduction()) {
   );
 }
 
-const $client = new Colyseus.Client(SERVER_URL_WS || undefined);
-const $sfx = new SfxManager();
+app.provide("$client", new Colyseus.Client(SERVER_URL_WS || undefined));
+app.provide("$sfx", new SfxManager());
 
-Vue.prototype.$getAssetUrl = getAssetUrl;
-Vue.prototype.$settings = settings;
-declare module "vue/types/vue" {
-  interface Vue {
+app.config.globalProperties.$getAssetUrl = getAssetUrl;
+app.config.globalProperties.$settings = settings;
+declare module "vue" {
+  interface ComponentCustomProperties {
     $settings: typeof settings;
     $getAssetUrl: typeof getAssetUrl;
   }
 }
 
-new Vue({
-  router,
-  store,
-  render: h => h(App),
-  provide() {
-    return { $client, $sfx };
-  },
-}).$mount("#app");
+app.mount("#app");

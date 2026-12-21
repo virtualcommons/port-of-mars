@@ -1,27 +1,29 @@
 <template>
-  <div class="vote-yes-no">
-    <p>Please select an option:</p>
-    <b-form>
-      <b-form-radio-group
-        :options="options"
-        @change="vote"
-        button-variant="outline-warning"
-        buttons
-        size="lg"
-        :value="playerVote"
+  <fieldset class="vote-yes-no">
+    <legend>Cast your vote</legend>
+    <div class="vote-options">
+      <label
+        v-for="option in options"
+        :key="option.text"
+        :class="{ 'is-selected': playerVote === option.value }"
       >
-      </b-form-radio-group>
-    </b-form>
-
-    <p
-      :style="!playerVote ? 'color: rgba(0, 0, 0, 0); padding-top: 2rem' : ''"
-      :class="{ 'selected-button-text': playerVote }"
-      v-if="playerVote !== null"
-    >
-      You have selected <strong>{{ playerVote ? "Yes" : "No" }}</strong
-      >.
+        <input
+          v-model="playerVote"
+          class="sr-only"
+          type="radio"
+          name="personal-gain-vote"
+          :value="option.value"
+          @change="vote(option.value)"
+        />
+        {{ option.text }}
+      </label>
+    </div>
+    <p class="mb-0" role="status">
+      <template v-if="playerVote !== null">
+        Selected: <strong>{{ playerVote ? "Yes" : "No" }}</strong>
+      </template>
     </p>
-  </div>
+  </fieldset>
 </template>
 
 <script lang="ts">
@@ -38,14 +40,8 @@ export default class VoteYesNo extends Vue {
     { text: "No", value: false },
   ];
 
-  get playerRole() {
-    return this.$tstore.state.role;
-  }
-
-  vote(v: boolean) {
-    console.log("PERSONAL GAIN VOTE: ", v);
-    this.playerVote = v;
-    this.api.savePersonalGainVote(this.playerVote ?? false);
+  vote(value: boolean) {
+    this.api.savePersonalGainVote(value);
   }
 }
 </script>

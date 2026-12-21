@@ -8,7 +8,9 @@
       <div
         class="messages flex-grow-1 overflow-auto px-2"
         ref="messagesScroll"
-        @click="focusChatInput"
+        role="log"
+        aria-label="Chat messages"
+        tabindex="0"
       >
         <p v-if="messages.length === 0" class="m-3 text-muted">No chat history to display.</p>
         <ChatMessage
@@ -24,7 +26,7 @@
         <b-form-textarea
           no-resize
           rows="2"
-          ref="chatInputRef"
+          aria-label="Chat message"
           class="flex-grow-1"
           style="font-size: 0.95rem"
           @keydown.enter.exact.prevent="submitToChat"
@@ -73,18 +75,6 @@ export default class LiteChat extends Vue {
 
   get pendingMessageCleaned(): string {
     return this.pendingMessage.trim().replace(/(\n)/gm, " ");
-  }
-
-  focusChatInput() {
-    const ref = this.$refs.chatInputRef as any;
-    if (ref) ref.focus();
-  }
-
-  formatTime(timestamp: number): string {
-    return new Date(timestamp).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
   }
 
   async submitToChat() {

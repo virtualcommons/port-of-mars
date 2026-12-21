@@ -1,24 +1,19 @@
 <template>
-  <b-row class="h-100 w-100 m-0 p-0 report tour-report" align-v="center">
+  <b-row class="w-100 m-0 report tour-report">
     <!-- system health information -->
-    <b-col
-      cols="6"
-      class="d-flex flex-column h-100 w-100 tour-report-hint light-shade-25-partition"
-    >
+    <b-col cols="12" md="6" class="phase-panel px-1 mb-2 tour-report-hint">
       <!-- header -->
-      <b-row class="h-auto w-100 mx-auto p-3 justify-content-center header">
-        <p class="m-auto">System Health Summary</p>
-      </b-row>
+      <h2 class="phase-heading">System Health Summary</h2>
       <!-- text info -->
-      <b-row v-if="isFirstRound" class="flex-grow-1 flex-column w-100 mx-auto my-3 p-3 backdrop">
-        <b-col>
+      <div class="mt-2 p-2 backdrop">
+        <template v-if="isFirstRound">
           <h3 class="my-2">
             System Health
             <b-badge :variant="systemHealthBadgeVariant(nextRoundSystemHealth)">{{
               nextRoundSystemHealth
             }}</b-badge>
           </h3>
-          <p class="my-2 lead">
+          <p class="my-2 lead tour-wear-tear">
             Welcome to Mars! Each round, System Health degrades by
             <b-badge variant="danger">{{ systemHealthMaintenanceCost }}</b-badge>
             due to standard wear and tear.
@@ -29,98 +24,97 @@
             current System Health is <b-badge variant="success">{{ nextRoundSystemHealth }}</b-badge
             >.
           </p>
-        </b-col>
-      </b-row>
-      <b-row v-else class="flex-grow-1 flex-column w-100 mx-auto my-3 p-3 backdrop">
-        <h3 class="my-2">
-          System Health
-          <b-badge :variant="systemHealthBadgeVariant(nextRoundSystemHealth)">
-            {{ nextRoundSystemHealth }}
-          </b-badge>
-        </h3>
-        <ul>
-          <li>
-            In the previous round you invested
-            <b class="highlighted-number">{{ yourSystemHealthContributions }} System Health</b>.
-          </li>
-          <li>
-            The rest of your group invested
-            <b class="highlighted-number">
-              {{ otherPlayerSystemHealthContributions }} System Health</b
-            >.
-          </li>
-          <li>
-            Total contributions:
-            <b class="highlighted-number"
-              >{{ totalSystemHealthGroupContributions }} System Health</b
-            >
-          </li>
-          <li>
-            Average contributions:
-            <b class="highlighted-number">{{ averageContribution }} System Health</b>
-          </li>
-          <li v-if="systemHealthAccomplishmentPurchasesCost < 0">
-            Purchased Accomplishments last round cost:
-            <b class="highlighted-number"
-              >{{ systemHealthAccomplishmentPurchasesCost }} System Health</b
-            >.
-          </li>
-          <li v-if="systemHealthMarsEventsCost < 0">
-            Mars Events cost:
-            <b class="highlighted-number">{{ systemHealthMarsEventsCost }} System Health</b>
-          </li>
-          <li>Standard Wear and Tear cost: <b class="highlighted-number">-25 System Health</b>.</li>
-        </ul>
-        <h4>Upcoming System Health</h4>
-        <h4>
-          <b-badge :variant="systemHealthBadgeVariant(systemHealth)">
-            {{ upcomingSystemHealthCalculation }}
-          </b-badge>
-        </h4>
-      </b-row>
+        </template>
+        <template v-else>
+          <h3 class="my-2">
+            System Health
+            <b-badge :variant="systemHealthBadgeVariant(nextRoundSystemHealth)">
+              {{ nextRoundSystemHealth }}
+            </b-badge>
+          </h3>
+          <ul class="pl-0 mb-2">
+            <li>
+              In the previous round you invested
+              <b class="highlighted-number">{{ yourSystemHealthContributions }} System Health</b>.
+            </li>
+            <li>
+              The rest of your group invested
+              <b class="highlighted-number">
+                {{ otherPlayerSystemHealthContributions }} System Health</b
+              >.
+            </li>
+            <li>
+              Total contributions:
+              <b class="highlighted-number"
+                >{{ totalSystemHealthGroupContributions }} System Health</b
+              >
+            </li>
+            <li>
+              Average contributions:
+              <b class="highlighted-number">{{ averageContribution }} System Health</b>
+            </li>
+            <li v-if="systemHealthAccomplishmentPurchasesCost < 0">
+              Accomplishments acquired last round cost:
+              <b class="highlighted-number"
+                >{{ systemHealthAccomplishmentPurchasesCost }} System Health</b
+              >.
+            </li>
+            <li v-if="systemHealthMarsEventsCost < 0">
+              Mars Events cost:
+              <b class="highlighted-number">{{ systemHealthMarsEventsCost }} System Health</b>
+            </li>
+            <li>
+              Standard Wear and Tear cost:
+              <b class="highlighted-number">{{ systemHealthMaintenanceCost }} System Health</b>.
+            </li>
+          </ul>
+          <h4>Upcoming System Health</h4>
+          <h4>
+            <b-badge class="health-calculation" :variant="systemHealthBadgeVariant(systemHealth)">
+              {{ upcomingSystemHealthCalculation }}
+            </b-badge>
+          </h4>
+        </template>
+      </div>
     </b-col>
     <!-- system health report -->
-    <b-col cols="6" class="d-flex flex-column h-100 w-100 tour-contribute">
+    <b-col cols="12" md="6" class="phase-panel px-1 tour-contribute">
       <!-- header -->
-      <b-row class="h-auto w-100 mx-auto p-3 justify-content-center header">
-        <p class="m-auto">System Health Report</p>
-      </b-row>
-      <b-row align-h="center" class="flex-grow-1 flex-column w-100 mx-auto my-3 p-3 backdrop">
-        <b-col>
-          <div class="h-100 p-2 scrollable">
-            <b-table-lite
-              :fields="tabularContributionFields"
-              :items="tabularContributions"
-              fixed
-              bordered
-              dark
-              striped
-              responsive
-            >
-            </b-table-lite>
-            <b-table-lite
-              v-if="purchases.length > 0"
-              :fields="purchaseFields"
-              :items="purchases"
-              fixed
-              bordered
-              dark
-              striped
-              responsive
-            >
-            </b-table-lite>
-          </div>
-        </b-col>
-      </b-row>
+      <h2 class="phase-heading">System Health Report</h2>
+      <div class="mt-2 backdrop">
+        <b-table-lite
+          :fields="tabularContributionFields"
+          :items="tabularContributions"
+          table-class="contribution-table"
+          fixed
+          small
+          bordered
+          dark
+          striped
+          responsive
+        />
+        <b-table-lite
+          v-if="purchases.length > 0"
+          :fields="purchaseFields"
+          :items="purchases"
+          table-class="purchase-table"
+          fixed
+          small
+          bordered
+          dark
+          striped
+          responsive
+        />
+      </div>
     </b-col>
   </b-row>
 </template>
 
 <script lang="ts">
-import { Vue } from "vue-property-decorator";
+import { Component, Vue } from "vue-property-decorator";
 import _ from "lodash";
-import { RESOURCES, TradeAmountData } from "@port-of-mars/shared/types";
 
+@Component
 export default class NewRound extends Vue {
   systemHealthBadgeVariant(systemHealth: number) {
     if (systemHealth >= 65) {
@@ -187,7 +181,7 @@ export default class NewRound extends Vue {
 
   get purchaseFields() {
     return [
-      { key: "name", label: "Purchased Accomplishment" },
+      { key: "name", label: "Acquired Accomplishment" },
       { key: "victoryPoints" },
       { key: "systemHealthModification", label: "System Health" },
     ];
@@ -211,14 +205,11 @@ export default class NewRound extends Vue {
     if (this.systemHealthMarsEventsCost < 0) {
       calculation = calculation.concat(` - ${Math.abs(this.systemHealthMarsEventsCost)}`);
     }
-    calculation = calculation.concat(
-      ` = ${this.systemHealth} - 25 = ${this.nextRoundSystemHealth}`
+    return calculation.concat(
+      ` = ${this.systemHealth} - ${Math.abs(this.systemHealthMaintenanceCost)} = ${
+        this.nextRoundSystemHealth
+      }`
     );
-    return calculation;
-  }
-
-  get trades() {
-    return [];
   }
 
   get tabularContributionFields() {
@@ -265,7 +256,6 @@ export default class NewRound extends Vue {
       items.splice(2, 0, ...this.playerContributionAuditInfo());
     }
     // Next Round System Health = Previous System Health + Group Contributions - Wear and Tear
-    console.log("tabular contributions:", items);
     return items;
   }
 
@@ -281,16 +271,6 @@ export default class NewRound extends Vue {
 
   get systemHealthMarsEventsCost() {
     return _.sum(this.systemHealthMarsEvents.map(e => e.value));
-  }
-
-  getTradeAmount(tradeAmount: TradeAmountData) {
-    const resources = [];
-    for (const r of RESOURCES) {
-      if (tradeAmount.resourceAmount[r] !== 0) {
-        resources.push(`${r} ${tradeAmount.resourceAmount[r]}`);
-      }
-    }
-    return resources;
   }
 
   playerContributionAuditInfo(): Array<{ label: string; role: string; value: number }> {
@@ -312,7 +292,37 @@ export default class NewRound extends Vue {
   color: white;
 }
 
+.report h3 {
+  font-size: 1.375rem;
+}
+
+.report h4 {
+  font-size: 1rem;
+}
+
 .highlighted-number {
   color: var(--light-accent);
+}
+
+.health-calculation {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tour-contribute :deep(table) {
+  overflow-wrap: anywhere;
+}
+
+.tour-contribute :deep(th:last-child) {
+  width: 25%;
+}
+
+:deep(.contribution-table th:first-child) {
+  width: 30%;
+}
+
+:deep(.purchase-table th:first-child) {
+  width: 50%;
 }
 </style>
