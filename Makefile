@@ -16,6 +16,8 @@ endif
 POM_SECRETS_ROOT ?= ./docker/secrets
 
 .EXPORT_ALL_VARIABLES:
+# Compose must read the release label written by release-version from .env.
+unexport SHARED_RELEASE_VERSION
 
 $(DB_DATA_PATH):
 	mkdir -p "$(DB_DATA_PATH)"
