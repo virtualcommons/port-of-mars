@@ -1,29 +1,16 @@
 import "reflect-metadata";
 import { resolve } from "path";
-import { DataSource, EntityManager, ObjectLiteral } from "typeorm";
-import { Builder, fixturesIterator, Loader, Parser, Resolver } from "typeorm-fixtures-cli";
+import { DataSource, EntityManager } from "typeorm";
 import dataSource from "./datasource";
 import { Tournament } from "./entity/Tournament";
 import { TournamentRound } from "./entity/TournamentRound";
+import { readFixtureRows } from "./fixtures";
 
 async function seedFixtures(manager: EntityManager): Promise<void> {
-  const loader = new Loader();
-  loader.load(resolve("fixtures"));
-  const fixtures = new Resolver().resolve(loader.fixtureConfigs);
-  const builder = new Builder(dataSource, new Parser(), false);
-  const rowsByEntity = new Map<string, ObjectLiteral[]>();
-
-  for (const fixture of fixturesIterator(fixtures)) {
-    const row = await builder.build(fixture);
-    if (!Number.isInteger(row.id)) {
-      throw new Error(`Bootstrap fixture ${fixture.name} must have a fixed integer id`);
+  for await (const { entity, rows } of readFixtureRows(resolve("fixtures"))) {
+    if (rows.some(row => !Number.isInteger(row.id))) {
+      throw new Error(`Bootstrap fixtures for ${entity} must have fixed integer IDs`);
     }
-    const rows = rowsByEntity.get(fixture.entity) ?? [];
-    rows.push(row);
-    rowsByEntity.set(fixture.entity, rows);
-  }
-
-  for (const [entity, rows] of rowsByEntity) {
     // Include the generated primary key so inserts use the fixture IDs.
     const columns = manager.connection
       .getMetadata(entity)
