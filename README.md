@@ -23,15 +23,42 @@ https://github.com/virtualcommons/port-of-mars/wiki/Developer-Documentation
 
 Run `./configure dev` as the user who owns the checkout and its key files, then run `make deploy`. In development, deploy creates the application database when needed, runs pending migrations, and adds missing fixtures and the initial freeplay round. Repeat deploys preserve existing fixture rows and freeplay rounds. `make initialize` runs just the database setup after building the images.
 
-The first PostgreSQL 18 development deploy bootstraps a fresh cluster under `docker/data-pg18/`. To carry over an existing PostgreSQL 15 database, run `make backup` against the running PostgreSQL 15 service before deploying with the new configuration.
-
-After the PostgreSQL 18 deploy, run `make restore BACKUP=<backup-directory> RESTORE_DB=port_of_mars_restored`. If you use separate administrator and runtime roles, run `make grant-db-access DB_NAME=port_of_mars_restored`. Then set `DB_NAME=port_of_mars_restored` in `.env` and run `make deploy` again. Keep the original `docker/data/` directory until you verify the restored database.
+New development databases use `docker/data-pg18/`. Before moving an older development database, run `make backup` with the old configuration. Keep the old data directory, initialize a separate development checkout on PostgreSQL 18 and follow the restore instructions below.
 
 Source edits are visible in the running dev containers. Run `make deploy` after changing dependency manifests or build configuration so the images pick up those changes.
 
 Use `docker compose logs -f client server` to follow application logs and `docker compose exec server npm run sql` to open the PostgreSQL shell.
 
 If you find any errors in this documentation please [let us know!](https://github.com/virtualcommons/port-of-mars/issues/new)
+
+### PostgreSQL operations
+
+The release selects the PostgreSQL major version in [deploy/postgres-major](deploy/postgres-major). Development, staging and production use the same Compose definition. Set `DB_STORAGE_PATH` in the host's `.env` to mount an existing PostgreSQL 18 storage root such as `/srv/databases/postgresql`. The data directory is `18/docker` under that root. The default root is `docker/data-pg18`.
+
+Use Python 3 and Docker Compose with support for `!override`. Run these commands from the configured application checkout. The infrastructure Just commands also take the remote deployment lock.
+
+| Command | Effect |
+| --- | --- |
+| `make db-status` | Show the running server, database size, migrations and configured images. |
+| `make db-upgrade-plan` | Check storage and report the next action without changing the database. |
+| `make db-upgrade-rehearse` | Restore a fresh backup into a disposable container on a separate network, even on 18. The app stays online. |
+| `make db-upgrade` | Apply the upgrade between games. On 18 this retires the verified legacy staging selector or reports no changes. |
+
+Ordinary deploys check the running major version and mount before regenerating Compose. Before pulling images or starting services, Make checks the generated file and Docker Compose’s effective configuration, including automatic overrides. A mismatch in image, data directory or storage mount restores the previous file and stops deployment. For a **new** staging or production installation only, use `make initialize POM_NEW_DATABASE=1`. If the existing database is stopped, start it with its verified original configuration first.
+
+The automatic upgrade handles a single application database and role. It recognizes the PostgreSQL 15 `docker/data` layout and the versioned layout from 18 onward. For a later major upgrade with custom paths, set `DB_SOURCE_STORAGE_PATH` to the existing 18+ root and `DB_STORAGE_PATH` to a separate unused directory. Rehearse each new version on staging before production.
+
+Check out the new release while keeping the existing generated Compose file. Rehearse first. Concurrent writes can cause comparison failures. Close access to new players before applying. The upgrade checks for games and clients, stops the server, takes a final backup and verifies table counts, sequence state, migrations and extensions before and after switching. Check `/status` and play a test game before reopening access.
+
+The upgrade keeps the original cluster and saves its Compose file alongside the final dump. Failures before application restart trigger an attempt to resume on the original cluster. After restart, stop writes and reconcile new data before restoring the saved Compose file and starting the old database.
+
+**Recovery after an interruption**
+
+The upgrade restores into a separate directory such as `docker/.data-pg18.upgrade-<id>`. The command moves that directory into place only after verification. If the restore fails, a retry uses a fresh directory. Treat partial restores as sensitive backups.
+
+After a disconnect, check `docker compose ps`, `make db-status` and the database container’s bind mounts before retrying. Confirm the temporary project has stopped. If the final target already exists, the command refuses to overwrite it. Verify the original cluster is serving, check the backup and confirm no container uses the target before moving an inactive directory aside. Keep both clusters if the switch may have accepted writes.
+
+For staging already on 18 with the earlier `docker/postgres.yml` override, deploy this release first. `make db-upgrade` checks the generated configuration, previews Compose discovery without the selector and removes the legacy `COMPOSE_FILE` line from `.env` without restarting services. Keep the old override file for recovery. Older releases may select a different database. Check the mount and image before any rollback.
 
 ### Deployment secrets
 

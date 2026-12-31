@@ -131,3 +131,5 @@ backups/
 *~
 build-id.json
 .Rproj.user
+__pycache__/
+.pytest_cache/

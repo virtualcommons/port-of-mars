@@ -59,7 +59,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    image: postgres:15-bookworm
+    image: postgres:${POM_PG_MAJOR:?run make to select PostgreSQL}
     secrets:
       - source: pom_db_admin_password
         target: pom_db_password
@@ -72,9 +72,13 @@ services:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_ADMIN_USER:-${DB_USER}}
       POSTGRES_PASSWORD_FILE: /run/secrets/pom_db_password
-      PGDATA: /var/lib/postgresql/data/pgdata
+      PGDATA: /var/lib/postgresql/${POM_PG_MAJOR}/docker
     volumes:
-      - ./docker/data:/var/lib/postgresql/data/pgdata
+      - type: bind
+        source: ${DB_STORAGE_PATH:?set the PostgreSQL storage path}
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
 
 secrets:
   pom_db_password:

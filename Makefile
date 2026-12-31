@@ -12,13 +12,13 @@ include config.mk
 include .env
 endif
 
-ifeq ($(DEPLOY_ENVIRONMENT),dev)
-DB_STORAGE_PATH=docker/data-pg18
-DB_DATA_PATH=$(DB_STORAGE_PATH)/18/docker
-else
-DB_DATA_PATH=docker/data
-DB_STORAGE_PATH=$(DB_DATA_PATH)
-endif
+override POM_PG_MAJOR := $(shell cat deploy/postgres-major)
+DB_STORAGE_PATH ?= docker/data-pg$(POM_PG_MAJOR)
+DB_DATA_PATH=$(DB_STORAGE_PATH)/$(POM_PG_MAJOR)/docker
+
+.PHONY: db-status db-upgrade-plan db-upgrade-rehearse db-upgrade db-guard
+db-status db-upgrade-plan db-upgrade-rehearse db-upgrade db-guard:
+	@python3 deploy/scripts/db-upgrade.py $@
 
 POM_SECRETS_ROOT ?= ./docker/secrets
 
@@ -26,7 +26,12 @@ POM_SECRETS_ROOT ?= ./docker/secrets
 # Compose must read the release label written by release-version from .env.
 unexport SHARED_RELEASE_VERSION
 
-$(DB_STORAGE_PATH):
+.DEFAULT_GOAL := help
+.PHONY: help
+help:
+	@echo "make deploy | db-status | db-upgrade-plan | db-upgrade-rehearse | db-upgrade"
+
+$(DB_STORAGE_PATH): | db-guard
 	mkdir -p -m 0755 "$@"
 
 $(DATA_DUMP_PATH):
@@ -65,13 +70,14 @@ grant-db-access:
 release-version: .env
 	$(ENVREPLACE) SHARED_RELEASE_VERSION $$(git describe --tags --abbrev=1) .env
 
-docker-compose.yml: base.yml $(DEPLOY_ENVIRONMENT).yml config.mk $(DB_STORAGE_PATH) $(DATA_DUMP_PATH) secrets release-version
+docker-compose.yml: db-guard deploy/postgres-major base.yml $(DEPLOY_ENVIRONMENT).yml config.mk \
+                    $(DB_STORAGE_PATH) $(DATA_DUMP_PATH) secrets release-version
 	case "$(DEPLOY_ENVIRONMENT)" in \
 	  dev|staging|prod) \
 	    staging=$$(mktemp "$@.XXXXXX") || exit 1; \
 	    trap 'rm -f "$$staging"' EXIT; \
 	    docker compose -f base.yml -f "$(DEPLOY_ENVIRONMENT).yml" config --no-env-resolution > "$$staging" \
-	      && mv "$$staging" "$@";; \
+	      && python3 deploy/scripts/db-upgrade.py db-install "$$staging";; \
 	  *) echo "invalid environment. must be either dev, staging or prod" 1>&2; exit 1;; \
 	esac
 
