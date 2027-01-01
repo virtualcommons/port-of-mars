@@ -95,7 +95,13 @@
 <script lang="ts">
 import { Component, Provide, Vue } from "vue-property-decorator";
 import { TournamentAPI } from "@port-of-mars/client/api/tournament/request";
-import { HOME_PAGE, MANUAL_PAGE, TOURNAMENT_LOBBY_PAGE } from "@port-of-mars/shared/routes";
+import { TournamentLobbyRequestAPI } from "@port-of-mars/client/api/lobby/request";
+import {
+  GAME_PAGE,
+  HOME_PAGE,
+  MANUAL_PAGE,
+  TOURNAMENT_LOBBY_PAGE,
+} from "@port-of-mars/shared/routes";
 import { TournamentRoundInviteStatus } from "@port-of-mars/shared/types";
 import Countdown from "@port-of-mars/client/components/global/Countdown.vue";
 import Messages from "@port-of-mars/client/components/global/Messages.vue";
@@ -114,6 +120,7 @@ export default class TournamentDashboard extends Vue {
   @Provide() api: TournamentAPI = new TournamentAPI(this.$tstore, this.$ajax);
 
   tournamentLobby = { name: TOURNAMENT_LOBBY_PAGE };
+  game = { name: GAME_PAGE };
   manual = { name: MANUAL_PAGE };
   home = { name: HOME_PAGE };
 
@@ -138,6 +145,20 @@ export default class TournamentDashboard extends Vue {
   }
 
   async created() {
+    // players disconnected from a tournament game (e.g. kicked out after the lobby closed)
+    // are sent back to their game, as the tournament lobby does
+    let hasActiveGame = false;
+    try {
+      hasActiveGame = !!(await new TournamentLobbyRequestAPI(this.$ajax).hasActiveGame(
+        "tournament"
+      ));
+    } catch (e) {
+      hasActiveGame = false;
+    }
+    if (hasActiveGame) {
+      this.$router.push(this.game);
+      return;
+    }
     this.invite = await this.api.getInviteStatus();
     this.loaded = true;
   }
